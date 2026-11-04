@@ -43,6 +43,7 @@
     .secondary { background: #333; color: #fff; border: 1px solid #555; } 
     .danger { background: var(--danger); color: #000; } 
     .success { background: var(--success); color: #000; }
+    .warning { background: var(--warning); color: #000; }
     
     input, textarea, select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font: inherit; background: #2c2c2c; color: #fff; outline: none; }
     input:focus, textarea:focus, select:focus { border-color: var(--primary); }
@@ -66,7 +67,21 @@
     .full { grid-column: 1 / -1; } 
     .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 8px; color: #9e9e9e; }
     #mainScreen { display: none; }
-    #pdfFrame { width: 100%; flex: 1; border: none; border-radius: 10px; background: #fff; min-height: 60vh; margin-bottom:15px; }
+    #publicPreviewScreen { display: none; min-height: 100vh; padding: 20px 12px; background: #121212; }
+
+    /* GAYA KERTAS PREVIEW LKH (BEBAS KARAKTER ACAK BASE64 & IDENTIK DENGAN PDF) */
+    .preview-scroll-box { flex: 1; overflow: auto; background: #2b2b2b; border-radius: 12px; padding: 20px 10px; border: 1px solid #444; margin-bottom: 12px; }
+    .lkh-paper { background: #ffffff; color: #000000; width: 100%; max-width: 820px; margin: 0 auto; padding: 28px 24px; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,0.5); font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.4; overflow-x: auto; }
+    .lkh-paper-header { text-align: center; font-weight: bold; font-size: 14px; line-height: 1.35; margin-bottom: 18px; color: #000; }
+    .lkh-meta-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; min-width: auto !important; font-size: 12px; }
+    .lkh-meta-table td { border: none !important; padding: 2px 4px !important; text-align: left !important; vertical-align: top; color: #000; }
+    .lkh-jam-note { font-size: 11px; margin: 8px 0 6px; color: #000; font-weight: 500; text-align: left; }
+    .lkh-main-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 650px; color: #000; }
+    .lkh-main-table th, .lkh-main-table td { border: 1px solid #000 !important; padding: 6px 5px !important; text-align: center; vertical-align: middle; color: #000; background: #fff !important; word-break: break-word; }
+    .lkh-main-table th { font-weight: bold; background: #f8f8f8 !important; }
+    .lkh-sign-table { width: 100%; border-collapse: collapse; margin-top: 22px; min-width: auto !important; font-size: 12px; color: #000; }
+    .lkh-sign-table td { border: none !important; padding: 3px 6px !important; text-align: center !important; vertical-align: middle; color: #000; background: transparent !important; }
+    .lkh-sign-img { max-height: 60px; max-width: 140px; object-fit: contain; display: block; margin: 4px auto; }
 
     #modalForm .dialog { padding: 25px; border-radius: 12px; }
     #modalForm .field { margin-bottom: 5px; display: flex; flex-direction: column; }
@@ -78,13 +93,39 @@
     .copy-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .copy-col-item { display: flex; align-items: center; gap: 8px; background: #262626; padding: 10px 12px; border-radius: 8px; border: 1px solid #444; cursor: pointer; font-size: 13px; color: #fff; user-select: none; }
     .copy-col-item input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+
+    .share-consent-box { background: #262626; border: 1px solid #444; border-radius: 12px; padding: 16px; margin: 15px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .switch-toggle { position: relative; display: inline-block; width: 52px; height: 28px; flex-shrink: 0; }
+    .switch-toggle input { opacity: 0; width: 0; height: 0; }
+    .switch-slider { position: absolute; cursor: pointer; inset: 0; background-color: #555; transition: .25s; border-radius: 28px; }
+    .switch-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .25s; border-radius: 50%; }
+    .switch-toggle input:checked + .switch-slider { background-color: var(--success); }
+    .switch-toggle input:checked + .switch-slider:before { transform: translateX(24px); }
   </style>
 </head>
 <body>
 
+<!-- LAYAR PREVIEW PUBLIK TANPA LOGIN -->
+<div id="publicPreviewScreen">
+  <div style="max-width: 920px; margin: 0 auto;">
+    <div style="background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;">
+      <div>
+        <span style="background: rgba(3,218,198,0.15); color: var(--success); border: 1px solid var(--success); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: bold;">🌐 MODE PREVIEW PUBLIK (TANPA LOGIN)</span>
+        <h2 id="pubHeaderTitle" style="margin: 8px 0 0; font-size: 18px; color: #fff;">Preview Laporan Kinerja Harian</h2>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="primary" onclick="eksekusiUnduhPdf()">⬇️ Unduh PDF</button>
+        <button class="secondary" onclick="window.location.href = window.location.pathname">🔒 Masuk Aplikasi</button>
+      </div>
+    </div>
+    <div id="publicPreviewContainer" class="preview-scroll-box" style="max-height: none; min-height: 75vh;">
+      <div style="text-align:center; padding:50px; color:#ccc;">Memuat Preview LKH...</div>
+    </div>
+  </div>
+</div>
+
 <div id="loginScreen">
   <div class="login-header">
-    
     <h2>REKAP LAPORAN KINERJA<br>KOMISI PEMILIHAN UMUM<br>KABUPATEN LABUHANBATU UTARA</h2>
   </div>
   
@@ -104,7 +145,7 @@
   
   <div class="login-notes">
     <b>Panduan Pengguna:</b><br>
-  Masukkan Nama Lengkap, lalu buat Username dan Password awal sesuai keinginan. Anda dapat mengubahnya kapan saja melalui menu Pengaturan Profil.
+    Masukkan Nama Lengkap, lalu buat Username dan Password awal sesuai keinginan. Anda dapat mengubahnya kapan saja melalui menu Pengaturan Profil.
   </div>
 </div>
 
@@ -161,7 +202,10 @@
               <option value="50">50 Kegiatan / Halaman</option>
           </select>
       </div>
-      <div><button class="success" onclick="previewPdf()">👁️ Preview & Unduh PDF</button></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="warning" onclick="openShareModal()">🔗 Bagikan Link</button>
+        <button class="success" onclick="previewPdf()">👁️ Preview & Unduh PDF</button>
+      </div>
     </div>
     
     <div class="status" id="statusMsg"></div>
@@ -280,16 +324,57 @@
   </div>
 </div>
 
-<!-- Modal PDF & Upload -->
+<!-- Modal Preview LKH, Bagikan & Upload -->
 <div class="modal" id="modalPdf">
-  <div class="dialog" style="width: 95%; height: 95vh; max-width: 1000px; display:flex; flex-direction:column;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-      <h2 style="margin:0">Preview LKH</h2><button class="danger" onclick="closeModal('modalPdf')">✖ Tutup</button>
+  <div class="dialog" style="width: 96%; height: 95vh; max-width: 1020px; display:flex; flex-direction:column;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h2 style="margin:0">Preview LKH</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="warning" onclick="openShareModal()">🔗 Bagikan Link</button>
+        <button class="danger" onclick="closeModal('modalPdf')">✖ Tutup</button>
+      </div>
     </div>
-    <iframe id="pdfFrame"></iframe>
-    <div style="display:flex; gap:10px; margin-top:10px;">
-      <button class="secondary" style="flex:1; padding:14px;" onclick="eksekusiUnduhPdf()">⬇️ UNDUH LOKAL</button>
+    <!-- Tampilan Preview Kertas LKH langsung di Aplikasi (Bebas Teks Random Base64) -->
+    <div id="lkhPreviewContainer" class="preview-scroll-box"></div>
+    <div style="display:flex; gap:10px; margin-top:4px; flex-wrap:wrap;">
+      <button class="secondary" style="flex:1; padding:14px;" onclick="eksekusiUnduhPdf()">⬇️ UNDUH PDF LOKAL</button>
       <button class="primary" style="flex:1; padding:14px;" onclick="eksekusiSimpanKeDrive()">☁️ UPLOAD KE DRIVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Bagikan Link Publik Dengan Persetujuan -->
+<div class="modal" id="modalShareLink" style="z-index: 110;">
+  <div class="dialog" style="max-width: 500px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0; font-size:20px; color:#fff;">🔗 Bagikan Link Preview LKH</h2>
+      <button class="danger" style="padding:6px 12px;" onclick="closeModal('modalShareLink')">✖</button>
+    </div>
+    <p style="color:#bbb; font-size:13px; line-height:1.5; margin-top:0;">
+      Aktifkan tombol persetujuan di bawah ini agar siapa saja yang memiliki link dapat melihat <b>Tampilan Preview LKH</b> ini secara langsung tanpa perlu login.
+    </p>
+
+    <div class="share-consent-box">
+      <div>
+        <div style="font-weight:bold; color:#fff; font-size:14px;">Setujui Akses Publik Tanpa Login</div>
+        <small id="shareConsentStatusText" style="color:#aaa; font-size:12px;">Nonaktif (Hanya Anda yang bisa melihat)</small>
+      </div>
+      <label class="switch-toggle">
+        <input type="checkbox" id="chkPublicConsent" onchange="togglePublicShareConsent(this.checked)">
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+
+    <div id="shareLinkArea" style="display:none; margin-top:15px;">
+      <label style="display:block; font-size:12px; font-weight:bold; color:#9e9e9e; margin-bottom:6px;">Link Preview Publik:</label>
+      <div style="display:flex; gap:8px;">
+        <input id="shareUrlInput" readonly style="flex:1; font-size:13px; background:#161616; color:var(--success); border-color:#444;" onclick="this.select()">
+        <button class="success" onclick="salinLinkShare()">📋 Salin Link</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="primary" style="flex:1; padding:11px;" onclick="bukaLinkPreviewBaru()">👁️ Tes Buka Link</button>
+        <button class="secondary" style="flex:1; padding:11px;" onclick="bagikanKeWhatsApp()">📲 Kirim WhatsApp</button>
+      </div>
     </div>
   </div>
 </div>
@@ -338,11 +423,33 @@
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
-let base64PdfUtama = null, targetSheetView = null; 
+let pdfDocInstance = null, targetSheetView = null; 
 let listAtasanDB = [], listBawahanSheets = []; 
 let currentPage = 1; 
 let copySourceRowIdx = null;
 let cachedMyRowsForCopy = [];
+
+// PEMBERSIH TEKS ACAK / BASE64 BOCOR PADA KOLOM TEKS
+function sanitizeText(val) {
+  if (!val) return '';
+  let s = String(val).trim();
+  if (s.startsWith('data:image')) return '';
+  // Hapus potongan string base64 acak tanpa spasi (seperti 757h0OAsAAAAAAAAAAAAA)
+  s = s.replace(/\b[A-Za-z0-9+/=]{18,}\b/g, (match) => {
+    if (/^https?:\/\//i.test(match)) return match;
+    if (/A{5,}|[0-9].*[A-Z].*[a-z]/.test(match)) return '';
+    return match;
+  });
+  return s.trim();
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 // DAFTAR HARI LIBUR NASIONAL & CUTI BERSAMA RESMI (SKB 3 MENTERI 2025 - 2027)
 const HARI_LIBUR_NASIONAL = {
@@ -509,13 +616,13 @@ function loadData() {
   setMsg("Memuat data...", "white");
   callApi('initial').then(d => {
     profile = d.profile; rows = d.rows;
-    document.getElementById('pNama').textContent = profile.nama || profile.username; 
-    document.getElementById('pJabatan').textContent = profile.jabatan || '-'; 
+    document.getElementById('pNama').textContent = sanitizeText(profile.nama || profile.username); 
+    document.getElementById('pJabatan').textContent = sanitizeText(profile.jabatan) || '-'; 
     
-    let unitFix = profile.unitKerja || '-';
+    let unitFix = sanitizeText(profile.unitKerja) || '-';
     if(unitFix.includes("Subbagian Keuangan Umum")) unitFix = unitFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
     document.getElementById('pUnit').textContent = unitFix;
-    document.getElementById('pBulan').textContent = profile.bulanLaporan || '-';
+    document.getElementById('pBulan').textContent = sanitizeText(profile.bulanLaporan) || '-';
     
     updateUIGdriveHero(); 
     
@@ -523,7 +630,7 @@ function loadData() {
       cekAdminBawahan(); 
       document.getElementById('pModeTampilan').textContent = "Data Anda Sendiri"; 
     } else { 
-      document.getElementById('pModeTampilan').textContent = `Melihat LKH: ${profile.nama || profile.username}`; 
+      document.getElementById('pModeTampilan').textContent = `Melihat LKH: ${sanitizeText(profile.nama || profile.username)}`; 
     }
     
     renderRowsUI(); setMsg("Data termuat.");
@@ -648,13 +755,13 @@ function renderRowsUI() {
       }
 
       html += `<tr>
-        <td rowspan="${rowspan}">${g.parent.nomor||''}</td>
-        <td rowspan="${rowspan}" style="font-weight:bold; text-align:center;">${formatTanggalLengkap(g.parent.tanggal)}</td>
-        <td>${g.parent.pukul||''}</td>
-        <td style="text-align:center;">${(g.parent.uraian||'').replace(/\n/g,'<br>')}</td>
-        <td>${g.parent.jumlah||''}</td>
-        <td>${g.parent.link?'<a href="'+g.parent.link+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
-        <td>${g.parent.keterangan||''}</td>
+        <td rowspan="${rowspan}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
+        <td rowspan="${rowspan}" style="font-weight:bold; text-align:center;">${escapeHtml(formatTanggalLengkap(sanitizeText(g.parent.tanggal)))}</td>
+        <td>${escapeHtml(sanitizeText(g.parent.pukul))}</td>
+        <td style="text-align:center;">${escapeHtml(sanitizeText(g.parent.uraian)).replace(/\n/g,'<br>')}</td>
+        <td>${escapeHtml(sanitizeText(g.parent.jumlah))}</td>
+        <td>${g.parent.link?'<a href="'+escapeHtml(g.parent.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
+        <td>${escapeHtml(sanitizeText(g.parent.keterangan))}</td>
         <td>${parentAksi}</td>
       </tr>`;
       
@@ -667,11 +774,11 @@ function renderRowsUI() {
          }
           
          html += `<tr>
-            <td>${c.pukul||''}</td>
-            <td style="text-align:center;">${(c.uraian||'').replace(/\n/g,'<br>')}</td>
-            <td>${c.jumlah||''}</td>
-            <td>${c.link?'<a href="'+c.link+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
-            <td>${c.keterangan||''}</td>
+            <td>${escapeHtml(sanitizeText(c.pukul))}</td>
+            <td style="text-align:center;">${escapeHtml(sanitizeText(c.uraian)).replace(/\n/g,'<br>')}</td>
+            <td>${escapeHtml(sanitizeText(c.jumlah))}</td>
+            <td>${c.link?'<a href="'+escapeHtml(c.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
+            <td>${escapeHtml(sanitizeText(c.keterangan))}</td>
             <td>${childAksi}</td>
          </tr>`;
       });
@@ -809,26 +916,26 @@ function formatTanggalIndo() {
 }
 
 async function openSettings() {
-  document.getElementById('sUsername').value = profile.username || '';
-  document.getElementById('sBulan').value = profile.bulanLaporan || 'Oktober 2026';
-  document.getElementById('sNama').value = profile.nama || ''; 
-  document.getElementById('sNip').value = profile.nip || ''; 
-  document.getElementById('sJabatan').value = profile.jabatan || ''; 
+  document.getElementById('sUsername').value = sanitizeText(profile.username);
+  document.getElementById('sBulan').value = sanitizeText(profile.bulanLaporan) || 'Oktober 2026';
+  document.getElementById('sNama').value = sanitizeText(profile.nama); 
+  document.getElementById('sNip').value = sanitizeText(profile.nip); 
+  document.getElementById('sJabatan').value = sanitizeText(profile.jabatan); 
   
-  let unitFix = profile.unitKerja || '';
+  let unitFix = sanitizeText(profile.unitKerja);
   if(unitFix.includes("Subbagian Keuangan Umum")) unitFix = unitFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
   document.getElementById('sUnit').value = unitFix; 
   
-  document.getElementById('sAtasanTitle').value = profile.atasanTitle || ''; 
-  document.getElementById('sAtasanName').value = profile.atasanName || ''; 
-  document.getElementById('sAtasanNip').value = profile.atasanNip || ''; 
+  document.getElementById('sAtasanTitle').value = sanitizeText(profile.atasanTitle); 
+  document.getElementById('sAtasanName').value = sanitizeText(profile.atasanName); 
+  document.getElementById('sAtasanNip').value = sanitizeText(profile.atasanNip); 
   ttdB64 = profile.ttdBase64 || null; ttdAtasanB64 = profile.ttdAtasanBase64 || null;
 
   try {
     const res = await callApi('getAtasanList');
     listAtasanDB = res.data || [];
     let optHtml = '<option value="">-- Pilih Atasan --</option>';
-    listAtasanDB.forEach((a, i) => { optHtml += `<option value="${i}">${a.jabatan} (${a.nama || a.username})</option>`; });
+    listAtasanDB.forEach((a, i) => { optHtml += `<option value="${i}">${sanitizeText(a.jabatan)} (${sanitizeText(a.nama || a.username)})</option>`; });
     document.getElementById('sPilihAtasan').innerHTML = optHtml;
   } catch(e) { console.error(e); }
 
@@ -839,9 +946,9 @@ function pilihAtasan() {
   const idx = document.getElementById('sPilihAtasan').value; 
   if(idx !== '' && listAtasanDB[idx]) { 
     const a = listAtasanDB[idx];
-    document.getElementById('sAtasanTitle').value = a.jabatan || ''; 
-    document.getElementById('sAtasanName').value = a.nama || a.username || ''; 
-    document.getElementById('sAtasanNip').value = a.nip || ''; 
+    document.getElementById('sAtasanTitle').value = sanitizeText(a.jabatan); 
+    document.getElementById('sAtasanName').value = sanitizeText(a.nama || a.username); 
+    document.getElementById('sAtasanNip').value = sanitizeText(a.nip); 
     
     if(a.ttd_base64) {
       ttdAtasanB64 = a.ttd_base64; document.getElementById('infoTtdAtasan').textContent = "(✅ Otomatis ditarik)";
@@ -857,16 +964,16 @@ document.getElementById('sTtdAtasanFile').addEventListener('change', e => { cons
 function saveSettings() {
   setMsg("Menyimpan profil...", "white"); closeModal('modalSettings');
   const p = { 
-    username: document.getElementById('sUsername').value, 
+    username: sanitizeText(document.getElementById('sUsername').value), 
     password: document.getElementById('sPassword').value, 
-    bulanLaporan: document.getElementById('sBulan').value, 
-    nama: document.getElementById('sNama').value, 
-    nip: document.getElementById('sNip').value, 
-    jabatan: document.getElementById('sJabatan').value, 
-    unitKerja: document.getElementById('sUnit').value, 
-    atasanTitle: document.getElementById('sAtasanTitle').value, 
-    atasanName: document.getElementById('sAtasanName').value, 
-    atasanNip: document.getElementById('sAtasanNip').value 
+    bulanLaporan: sanitizeText(document.getElementById('sBulan').value), 
+    nama: sanitizeText(document.getElementById('sNama').value), 
+    nip: sanitizeText(document.getElementById('sNip').value), 
+    jabatan: sanitizeText(document.getElementById('sJabatan').value), 
+    unitKerja: sanitizeText(document.getElementById('sUnit').value), 
+    atasanTitle: sanitizeText(document.getElementById('sAtasanTitle').value), 
+    atasanName: sanitizeText(document.getElementById('sAtasanName').value), 
+    atasanNip: sanitizeText(document.getElementById('sAtasanNip').value) 
   };
   
   if(p.username) cred.loginId = p.username; 
@@ -877,7 +984,7 @@ function saveSettings() {
     .catch(e => showUiAlert("Gagal menyimpan pengaturan: " + e, "Error"));
 }
 
-// GENERATE BULAN: MENGHAPUS BERSIH DATA LAMA DI SUPABASE, MERESET NOMOR DARI 1, & MENGISI NAMA HARI LIBUR NASIONAL
+// GENERATE BULAN
 function generateBulan() {
   showUiConfirm("Buat baris tanggal otomatis untuk bulan ini?\n\nSeluruh isian lama di database akan dihapus bersih agar nomor urut kembali dimulai dari 1, dan hari libur nasional (Senin-Jumat) akan otomatis dimasukkan ke Uraian Kegiatan.", () => {
     const bulanStr = profile.bulanLaporan || 'Oktober 2026';
@@ -893,12 +1000,9 @@ function generateBulan() {
     for(let d = 1; d <= days; d++) {
         const date = new Date(y, m, d);
         const dayOfWeek = date.getDay();
-        // Hanya hari kerja Senin (1) s/d Jumat (5)
         if(dayOfWeek !== 0 && dayOfWeek !== 6) {
             const tglStrRaw = `${d} ${names[m].charAt(0).toUpperCase() + names[m].slice(1)} ${y}`;
             const yyyyMmDd = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            
-            // Ambil nama hari libur langsung tanpa tanda "-"
             const namaHariLibur = HARI_LIBUR_NASIONAL[yyyyMmDd] || '';
 
             newRows.push({ 
@@ -942,7 +1046,7 @@ function openEdit(index) {
   
   document.getElementById('waktuContainer').style.display = 'flex'; document.getElementById('pukulAwal').value=''; document.getElementById('pukulAkhir').value='';
   if(r.pukul) { const s = r.pukul.replace(' WIB','').split('-'); if(s[0]) document.getElementById('pukulAwal').value = s[0].trim(); if(s[1]) document.getElementById('pukulAkhir').value = s[1].trim(); }
-  document.getElementById('uraian').value = r.uraian; document.getElementById('jumlah').value = r.jumlah; document.getElementById('link').value = r.link; document.getElementById('keterangan').value = r.keterangan || '';
+  document.getElementById('uraian').value = sanitizeText(r.uraian); document.getElementById('jumlah').value = sanitizeText(r.jumlah); document.getElementById('link').value = r.link; document.getElementById('keterangan').value = sanitizeText(r.keterangan);
   document.getElementById('modalForm').classList.add('show'); 
 }
 
@@ -957,7 +1061,15 @@ function saveRow() {
   closeModal('modalForm'); setMsg("Menyimpan baris...", "white"); 
   const index = document.getElementById('arrayIndex').value; const insertAfterVal = document.getElementById('insertAfter').value; 
   let jamGabungan = ''; if(document.getElementById('pukulAwal').value && document.getElementById('pukulAkhir').value) jamGabungan = document.getElementById('pukulAwal').value + ' - ' + document.getElementById('pukulAkhir').value + ' WIB';
-  const newData = { nomor: document.getElementById('nomor').value, tanggal: document.getElementById('tanggalStr').value, pukul: jamGabungan, uraian: document.getElementById('uraian').value, jumlah: document.getElementById('jumlah').value, link: document.getElementById('link').value, keterangan: document.getElementById('keterangan').value };
+  const newData = {
+    nomor: sanitizeText(document.getElementById('nomor').value),
+    tanggal: sanitizeText(document.getElementById('tanggalStr').value),
+    pukul: sanitizeText(jamGabungan),
+    uraian: sanitizeText(document.getElementById('uraian').value),
+    jumlah: sanitizeText(document.getElementById('jumlah').value),
+    link: document.getElementById('link').value.trim(),
+    keterangan: sanitizeText(document.getElementById('keterangan').value)
+  };
   if(index !== '') rows[index] = newData; else if(insertAfterVal !== '') rows.splice(Number(insertAfterVal) + 1, 0, newData); else rows.push(newData);
   recalculateNumbers();
   callApi('syncRows', { rows }).then(loadData);
@@ -972,66 +1084,270 @@ function hapusRow(index) {
   }, "Hapus Baris");
 }
 
-function previewPdf() {
-  setMsg("Memproses PDF Presisi Vektor...", "var(--warning)");
-  try {
-    const { jsPDF } = window.jspdf; const doc = new jsPDF('p', 'mm', 'a4'); 
-    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("REKAP LAPORAN CAPAIAN KINERJA", 105, 15, { align: "center" }); doc.text("APARATUR SIPIL NEGARA (ASN)", 105, 20, { align: "center" }); doc.text("KPU PROVINSI SUMATERA UTARA", 105, 25, { align: "center" });
-    let unitKerjaFix = profile.unitKerja || '-'; if(unitKerjaFix.includes("Subbagian Keuangan Umum")) unitKerjaFix = unitKerjaFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
+// MEMBANGUN TAMPILAN PREVIEW LKH HTML YANG BERSIH & IDENTIK DENGAN CETAKAN PDF
+function buildLkhPreviewHtml() {
+  let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
+  if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
+    unitKerjaFix = unitKerjaFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
+  }
 
-    doc.autoTable({
-      startY: 32, theme: 'plain', styles: { fontSize: 10, cellPadding: 1, textColor: 0, font: "helvetica" }, margin: { left: 2, right: 2 }, columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 5, halign: 'center' }, 2: { cellWidth: 176 } },
-      body: [ ['NAMA', ':', profile.nama || profile.username || '-'], ['NIP', ':', profile.nip || '-'], ['JABATAN', ':', profile.jabatan || '-'], ['UNIT KERJA', ':', unitKerjaFix], ['BULAN', ':', profile.bulanLaporan || '-'] ]
-    });
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  let blnStr = sanitizeText(profile.bulanLaporan) || 'Oktober 2026';
+  let mIdx = 9, yyyy = 2026;
+  for (let i = 0; i < months.length; i++) {
+    if (blnStr.toLowerCase().includes(months[i].toLowerCase())) { mIdx = i; break; }
+  }
+  const matchYear = blnStr.match(/\b20\d{2}\b/);
+  if (matchYear) yyyy = Number(matchYear[0]);
+  const lastDay = new Date(yyyy, mIdx + 1, 0).getDate();
+  const dateLabel = `Aek Kanopan, ${lastDay} ${months[mIdx]} ${yyyy}`;
+  const isSekretaris = (sanitizeText(profile.jabatan)).toLowerCase().includes('sekretaris');
+  const showAtasan = Boolean(sanitizeText(profile.atasanTitle) && !isSekretaris);
 
-    let finalY = doc.lastAutoTable.finalY; doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.text("JAM KERJA PERHARI MINIMAL 7 JAM 30 MENIT", 2, finalY + 5);
-
-    let tableBody = [];
+  let rowsHtml = '';
+  if (!rows || rows.length === 0) {
+    rowsHtml = `<tr><td colspan="7" style="padding:20px;">Belum ada data kegiatan.</td></tr>`;
+  } else {
     for (let i = 0; i < rows.length; i++) {
-      let r = rows[i]; let isLanjutan = !r.nomor && !r.tanggal; let rowData = [];
+      let r = rows[i];
+      let isLanjutan = !r.nomor && !r.tanggal;
+      rowsHtml += `<tr>`;
       if (!isLanjutan) {
-        let rowspan = 1; for (let j = i + 1; j < rows.length; j++) { if (!rows[j].nomor && !rows[j].tanggal) rowspan++; else break; }
-        rowData.push({ content: r.nomor || '', rowSpan: rowspan }); rowData.push({ content: formatTanggalLengkap(r.tanggal), rowSpan: rowspan });
+        let rowspan = 1;
+        for (let j = i + 1; j < rows.length; j++) {
+          if (!rows[j].nomor && !rows[j].tanggal) rowspan++;
+          else break;
+        }
+        rowsHtml += `<td rowspan="${rowspan}">${escapeHtml(sanitizeText(r.nomor))}</td>`;
+        rowsHtml += `<td rowspan="${rowspan}">${escapeHtml(formatTanggalLengkap(sanitizeText(r.tanggal)))}</td>`;
       }
-      rowData.push((r.pukul || '').trim()); rowData.push(r.uraian || ''); rowData.push(r.jumlah || ''); rowData.push(r.link || ''); rowData.push(r.keterangan || ''); tableBody.push(rowData);
+      const linkVal = (r.link || '').trim();
+      const linkHtml = linkVal ? `<a href="${escapeHtml(linkVal)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
+      rowsHtml += `
+        <td>${escapeHtml(sanitizeText(r.pukul))}</td>
+        <td>${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td>
+        <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
+        <td>${linkHtml}</td>
+        <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
+      </tr>`;
     }
+  }
 
-    doc.autoTable({
-      startY: finalY + 8, theme: 'grid', headStyles: { fillColor: [255, 255, 255], textColor: 0, lineWidth: 0.2, lineColor: 0, halign: 'center', valign: 'middle', cellPadding: { top: 4, bottom: 2, left: 2, right: 2 } },
-      bodyStyles: { textColor: 0, lineWidth: 0.2, lineColor: 0, halign: 'center', valign: 'middle' }, styles: { font: "helvetica", fontSize: 9, cellPadding: 2, overflow: 'linebreak' },
-      head: [['NO', 'HARI/TANGGAL', 'PUKUL', 'URAIAN\nKEGIATAN', 'JUMLAH\nREALISASI\nBUKTI DUKUNG', 'LINK\nBUKTI DUKUNG', 'KETERANGAN']],
-      body: tableBody, columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 32 }, 2: { cellWidth: 20 }, 3: { cellWidth: 50, halign: 'center' }, 4: { cellWidth: 28 }, 5: { cellWidth: 38 }, 6: { cellWidth: 28 } },
-      margin: { left: 2, right: 2 }, rowPageBreak: 'avoid' 
-    });
+  const ttdAtasanImg = (showAtasan && profile.ttdAtasanBase64 && String(profile.ttdAtasanBase64).startsWith('data:image'))
+    ? `<img src="${profile.ttdAtasanBase64}" class="lkh-sign-img" alt="TTD Atasan">`
+    : `<div style="height:55px;"></div>`;
 
-    finalY = doc.lastAutoTable.finalY; if (finalY > 220) { doc.addPage(); finalY = 20; }
-    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']; let blnStr = profile.bulanLaporan || 'Oktober 2026'; let mIdx = 9; let yyyy = 2026;
-    for(let i=0; i<months.length; i++) { if(blnStr.toLowerCase().includes(months[i].toLowerCase())) { mIdx = i; break; } }
-    const matchYear = blnStr.match(/\b20\d{2}\b/); if(matchYear) yyyy = Number(matchYear[0]); const lastDay = new Date(yyyy, mIdx + 1, 0).getDate(); const dateLabel = `Aek Kanopan, ${lastDay} ${months[mIdx]} ${yyyy}`;
-    const isSekretaris = profile.jabatan.toLowerCase().includes('sekretaris');
-    
-    doc.autoTable({
-      startY: finalY + 10, theme: 'plain', styles: { halign: 'center', cellPadding: 1, fontSize: 10, font: "helvetica", textColor: 0 }, margin: { left: 10, right: 10 }, columnStyles: { 0: { cellWidth: 85 }, 1: { cellWidth: 20 }, 2: { cellWidth: 85 } },
-      body: [
-        [ (profile.atasanTitle && !isSekretaris) ? "Diketahui/Disetujui" : "", "", dateLabel ], [ (profile.atasanTitle && !isSekretaris) ? profile.atasanTitle : "", "", profile.jabatan ],
-        [ "\n\n\n", "", "\n\n\n" ], [ (profile.atasanTitle && !isSekretaris) ? profile.atasanName : "", "", profile.nama || profile.username ],
-        [ (profile.atasanTitle && !isSekretaris) ? "NIP. " + profile.atasanNip : "", "", "NIP. " + (profile.nip || '-') ]
-      ],
-      didDrawCell: function(data) {
-        if (data.row.index === 2) { 
-          if (data.column.index === 0 && profile.ttdAtasanBase64 && !isSekretaris) { try { doc.addImage(profile.ttdAtasanBase64, 'JPEG', data.cell.x + 22, data.cell.y + 2, 40, 20); } catch(e){} }
-          if (data.column.index === 2 && profile.ttdBase64) { try { doc.addImage(profile.ttdBase64, 'JPEG', data.cell.x + 22, data.cell.y + 2, 40, 20); } catch(e){} }
+  const ttdPegawaiImg = (profile.ttdBase64 && String(profile.ttdBase64).startsWith('data:image'))
+    ? `<img src="${profile.ttdBase64}" class="lkh-sign-img" alt="TTD Pegawai">`
+    : `<div style="height:55px;"></div>`;
+
+  return `
+    <div class="lkh-paper">
+      <div class="lkh-paper-header">
+        REKAP LAPORAN CAPAIAN KINERJA<br>
+        APARATUR SIPIL NEGARA (ASN)<br>
+        KPU PROVINSI SUMATERA UTARA
+      </div>
+
+      <table class="lkh-meta-table">
+        <tr><td width="110">NAMA</td><td width="15">:</td><td>${escapeHtml(sanitizeText(profile.nama || profile.username) || '-')}</td></tr>
+        <tr><td>NIP</td><td>:</td><td>${escapeHtml(sanitizeText(profile.nip) || '-')}</td></tr>
+        <tr><td>JABATAN</td><td>:</td><td>${escapeHtml(sanitizeText(profile.jabatan) || '-')}</td></tr>
+        <tr><td>UNIT KERJA</td><td>:</td><td>${escapeHtml(unitKerjaFix)}</td></tr>
+        <tr><td>BULAN</td><td>:</td><td>${escapeHtml(blnStr)}</td></tr>
+      </table>
+
+      <div class="lkh-jam-note">JAM KERJA PERHARI MINIMAL 7 JAM 30 MENIT</div>
+
+      <table class="lkh-main-table">
+        <thead>
+          <tr>
+            <th width="34">NO</th>
+            <th width="115">HARI/TANGGAL</th>
+            <th width="82">PUKUL</th>
+            <th>URAIAN<br>KEGIATAN</th>
+            <th width="95">JUMLAH<br>REALISASI<br>BUKTI DUKUNG</th>
+            <th width="120">LINK<br>BUKTI DUKUNG</th>
+            <th width="90">KETERANGAN</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+
+      <table class="lkh-sign-table">
+        <tr>
+          <td width="45%">${showAtasan ? 'Diketahui/Disetujui' : ''}</td>
+          <td width="10%"></td>
+          <td width="45%">${escapeHtml(dateLabel)}</td>
+        </tr>
+        <tr>
+          <td>${showAtasan ? escapeHtml(sanitizeText(profile.atasanTitle)) : ''}</td>
+          <td></td>
+          <td>${escapeHtml(sanitizeText(profile.jabatan))}</td>
+        </tr>
+        <tr>
+          <td style="height:65px;">${ttdAtasanImg}</td>
+          <td></td>
+          <td style="height:65px;">${ttdPegawaiImg}</td>
+        </tr>
+        <tr>
+          <td><b>${showAtasan ? escapeHtml(sanitizeText(profile.atasanName)) : ''}</b></td>
+          <td></td>
+          <td><b>${escapeHtml(sanitizeText(profile.nama || profile.username))}</b></td>
+        </tr>
+        <tr>
+          <td>${showAtasan ? 'NIP. ' + escapeHtml(sanitizeText(profile.atasanNip)) : ''}</td>
+          <td></td>
+          <td>NIP. ${escapeHtml(sanitizeText(profile.nip) || '-')}</td>
+        </tr>
+      </table>
+    </div>
+  `;
+}
+
+// MEMBUAT DOKUMEN PDF DENGAN DETEKSI FORMAT GAMBAR OTOMATIS & SANITASI TEKS
+function buildJsPdfDocument() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p', 'mm', 'a4');
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("REKAP LAPORAN CAPAIAN KINERJA", 105, 15, { align: "center" });
+  doc.text("APARATUR SIPIL NEGARA (ASN)", 105, 20, { align: "center" });
+  doc.text("KPU PROVINSI SUMATERA UTARA", 105, 25, { align: "center" });
+
+  let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
+  if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
+    unitKerjaFix = unitKerjaFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
+  }
+
+  doc.autoTable({
+    startY: 32,
+    theme: 'plain',
+    styles: { fontSize: 10, cellPadding: 1, textColor: 0, font: "helvetica" },
+    margin: { left: 2, right: 2 },
+    columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 5, halign: 'center' }, 2: { cellWidth: 176 } },
+    body: [
+      ['NAMA', ':', sanitizeText(profile.nama || profile.username) || '-'],
+      ['NIP', ':', sanitizeText(profile.nip) || '-'],
+      ['JABATAN', ':', sanitizeText(profile.jabatan) || '-'],
+      ['UNIT KERJA', ':', unitKerjaFix],
+      ['BULAN', ':', sanitizeText(profile.bulanLaporan) || '-']
+    ]
+  });
+
+  let finalY = doc.lastAutoTable.finalY;
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  doc.text("JAM KERJA PERHARI MINIMAL 7 JAM 30 MENIT", 2, finalY + 5);
+
+  let tableBody = [];
+  for (let i = 0; i < rows.length; i++) {
+    let r = rows[i];
+    let isLanjutan = !r.nomor && !r.tanggal;
+    let rowData = [];
+    if (!isLanjutan) {
+      let rowspan = 1;
+      for (let j = i + 1; j < rows.length; j++) {
+        if (!rows[j].nomor && !rows[j].tanggal) rowspan++;
+        else break;
+      }
+      rowData.push({ content: sanitizeText(r.nomor), rowSpan: rowspan });
+      rowData.push({ content: formatTanggalLengkap(sanitizeText(r.tanggal)), rowSpan: rowspan });
+    }
+    rowData.push(sanitizeText(r.pukul));
+    rowData.push(sanitizeText(r.uraian));
+    rowData.push(sanitizeText(r.jumlah));
+    rowData.push((r.link || '').trim());
+    rowData.push(sanitizeText(r.keterangan));
+    tableBody.push(rowData);
+  }
+
+  doc.autoTable({
+    startY: finalY + 8,
+    theme: 'grid',
+    headStyles: { fillColor: [255, 255, 255], textColor: 0, lineWidth: 0.2, lineColor: 0, halign: 'center', valign: 'middle', cellPadding: { top: 4, bottom: 2, left: 2, right: 2 } },
+    bodyStyles: { textColor: 0, lineWidth: 0.2, lineColor: 0, halign: 'center', valign: 'middle' },
+    styles: { font: "helvetica", fontSize: 9, cellPadding: 2, overflow: 'linebreak' },
+    head: [['NO', 'HARI/TANGGAL', 'PUKUL', 'URAIAN\nKEGIATAN', 'JUMLAH\nREALISASI\nBUKTI DUKUNG', 'LINK\nBUKTI DUKUNG', 'KETERANGAN']],
+    body: tableBody,
+    columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 32 }, 2: { cellWidth: 20 }, 3: { cellWidth: 50, halign: 'center' }, 4: { cellWidth: 28 }, 5: { cellWidth: 38 }, 6: { cellWidth: 28 } },
+    margin: { left: 2, right: 2 },
+    rowPageBreak: 'avoid'
+  });
+
+  finalY = doc.lastAutoTable.finalY;
+  if (finalY > 220) { doc.addPage(); finalY = 20; }
+
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  let blnStr = sanitizeText(profile.bulanLaporan) || 'Oktober 2026';
+  let mIdx = 9, yyyy = 2026;
+  for (let i = 0; i < months.length; i++) {
+    if (blnStr.toLowerCase().includes(months[i].toLowerCase())) { mIdx = i; break; }
+  }
+  const matchYear = blnStr.match(/\b20\d{2}\b/);
+  if (matchYear) yyyy = Number(matchYear[0]);
+  const lastDay = new Date(yyyy, mIdx + 1, 0).getDate();
+  const dateLabel = `Aek Kanopan, ${lastDay} ${months[mIdx]} ${yyyy}`;
+  const isSekretaris = (sanitizeText(profile.jabatan)).toLowerCase().includes('sekretaris');
+  const showAtasan = Boolean(sanitizeText(profile.atasanTitle) && !isSekretaris);
+
+  doc.autoTable({
+    startY: finalY + 10,
+    theme: 'plain',
+    styles: { halign: 'center', cellPadding: 1, fontSize: 10, font: "helvetica", textColor: 0 },
+    margin: { left: 10, right: 10 },
+    columnStyles: { 0: { cellWidth: 85 }, 1: { cellWidth: 20 }, 2: { cellWidth: 85 } },
+    body: [
+      [ showAtasan ? "Diketahui/Disetujui" : "", "", dateLabel ],
+      [ showAtasan ? sanitizeText(profile.atasanTitle) : "", "", sanitizeText(profile.jabatan) ],
+      [ "\n\n\n", "", "\n\n\n" ],
+      [ showAtasan ? sanitizeText(profile.atasanName) : "", "", sanitizeText(profile.nama || profile.username) ],
+      [ showAtasan ? "NIP. " + sanitizeText(profile.atasanNip) : "", "", "NIP. " + (sanitizeText(profile.nip) || '-') ]
+    ],
+    didDrawCell: function(data) {
+      if (data.row.index === 2) {
+        if (data.column.index === 0 && profile.ttdAtasanBase64 && showAtasan) {
+          try {
+            const fmtAtasan = String(profile.ttdAtasanBase64).includes('image/png') ? 'PNG' : 'JPEG';
+            doc.addImage(profile.ttdAtasanBase64, fmtAtasan, data.cell.x + 22, data.cell.y + 2, 40, 20);
+          } catch(e){}
+        }
+        if (data.column.index === 2 && profile.ttdBase64) {
+          try {
+            const fmtPegawai = String(profile.ttdBase64).includes('image/png') ? 'PNG' : 'JPEG';
+            doc.addImage(profile.ttdBase64, fmtPegawai, data.cell.x + 22, data.cell.y + 2, 40, 20);
+          } catch(e){}
         }
       }
-    });
-    base64PdfUtama = doc.output('datauristring'); document.getElementById('pdfFrame').src = base64PdfUtama; document.getElementById('modalPdf').classList.add('show'); setMsg("Preview siap. Pilih Unduh atau Simpan.", "var(--success)");
-  } catch (error) { setMsg("Gagal merender PDF.", "red"); console.error(error); }
+    }
+  });
+
+  return doc;
+}
+
+function previewPdf() {
+  setMsg("Menyiapkan Preview LKH...", "var(--warning)");
+  try {
+    document.getElementById('lkhPreviewContainer').innerHTML = buildLkhPreviewHtml();
+    pdfDocInstance = buildJsPdfDocument();
+    document.getElementById('modalPdf').classList.add('show');
+    setMsg("Preview siap. Pilih Unduh, Bagikan, atau Simpan.", "var(--success)");
+  } catch (error) {
+    setMsg("Gagal merender Preview.", "red");
+    console.error(error);
+  }
 }
 
 function eksekusiUnduhPdf() {
-  if(!base64PdfUtama) return showUiAlert("Dokumen PDF belum siap.");
-  const a = document.createElement('a'); a.href = base64PdfUtama; a.download = `LKH_${profile.username}_${profile.bulanLaporan}.pdf`; 
-  document.body.appendChild(a); a.click(); a.remove(); setMsg("PDF berhasil diunduh.", "var(--success)"); closeModal('modalPdf');
+  try {
+    const doc = pdfDocInstance || buildJsPdfDocument();
+    const namaFile = `LKH_${sanitizeText(profile.username || profile.nama || 'Pegawai')}_${sanitizeText(profile.bulanLaporan || 'Laporan')}.pdf`;
+    doc.save(namaFile);
+    setMsg("PDF berhasil diunduh.", "var(--success)");
+    closeModal('modalPdf');
+  } catch (e) {
+    showUiAlert("Gagal mengunduh PDF: " + e.message, "Error");
+  }
 }
 
 function eksekusiSimpanKeDrive() {
@@ -1039,6 +1355,124 @@ function eksekusiSimpanKeDrive() {
   closeModal('modalPdf'); setMsg("Tautan Google Drive dibuka...", "var(--warning)");
   setTimeout(() => { bukaModalKonfirmasiGdrive(); }, 1500); 
 }
+
+// FITUR BAGIKAN LINK PREVIEW PUBLIK DENGAN PERSETUJUAN
+function getActiveSheetForShare() {
+  return targetSheetView || profile.sheetName || cred.sheetName;
+}
+
+function generatePublicShareUrl() {
+  const sheet = getActiveSheetForShare();
+  const token = profile.shareToken || btoa(`PUBLIC_OK_${sheet}`).replace(/=/g, '');
+  return `${window.location.origin}${window.location.pathname}?preview_lkh=${encodeURIComponent(sheet)}&k=${encodeURIComponent(token)}`;
+}
+
+function updateShareModalUI(isPublic) {
+  const chk = document.getElementById('chkPublicConsent');
+  const statusTxt = document.getElementById('shareConsentStatusText');
+  const linkArea = document.getElementById('shareLinkArea');
+  const urlInput = document.getElementById('shareUrlInput');
+
+  chk.checked = Boolean(isPublic);
+  if (isPublic) {
+    statusTxt.textContent = "✅ Aktif (Siapa saja dengan link ini dapat melihat Preview LKH tanpa login)";
+    statusTxt.style.color = "var(--success)";
+    linkArea.style.display = "block";
+    urlInput.value = generatePublicShareUrl();
+  } else {
+    statusTxt.textContent = "🔒 Nonaktif (Hanya Anda yang dapat melihat LKH ini)";
+    statusTxt.style.color = "#aaa";
+    linkArea.style.display = "none";
+    urlInput.value = "";
+  }
+}
+
+function openShareModal() {
+  const sheet = getActiveSheetForShare();
+  const localConsent = localStorage.getItem(`lkh_public_${sheet}`) === '1';
+  const isAllowed = Boolean(profile.is_public || localConsent);
+  updateShareModalUI(isAllowed);
+  document.getElementById('modalShareLink').classList.add('show');
+}
+
+async function togglePublicShareConsent(isChecked) {
+  const sheet = getActiveSheetForShare();
+  try {
+    const res = await callApi('setPublicShare', { isPublic: isChecked });
+    if (res.token) profile.shareToken = res.token;
+    profile.is_public = isChecked;
+    if (isChecked) localStorage.setItem(`lkh_public_${sheet}`, '1');
+    else localStorage.removeItem(`lkh_public_${sheet}`);
+    updateShareModalUI(isChecked);
+    setMsg(isChecked ? "Akses link publik diaktifkan." : "Akses link publik dinonaktifkan.", "var(--success)");
+  } catch (e) {
+    showUiAlert("Gagal mengubah pengaturan akses publik: " + e.message, "Error");
+    updateShareModalUI(!isChecked);
+  }
+}
+
+function salinLinkShare() {
+  const input = document.getElementById('shareUrlInput');
+  if (!input.value) return;
+  navigator.clipboard.writeText(input.value).then(() => {
+    showUiAlert("Link Preview LKH berhasil disalin! Siapa saja yang membuka link ini akan langsung melihat tampilan Preview LKH tanpa login.", "Link Disalin");
+  }).catch(() => {
+    input.select();
+    document.execCommand('copy');
+    showUiAlert("Link Preview LKH berhasil disalin!", "Link Disalin");
+  });
+}
+
+function bukaLinkPreviewBaru() {
+  const url = document.getElementById('shareUrlInput').value;
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function bagikanKeWhatsApp() {
+  const url = document.getElementById('shareUrlInput').value;
+  if (!url) return;
+  const teks = `Berikut Link Preview LKH *${sanitizeText(profile.nama || profile.username)}* (${sanitizeText(profile.bulanLaporan)}):\n${url}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank', 'noopener,noreferrer');
+}
+
+// CEK OTOMATIS SAAT HALAMAN DIBUKA DENGAN PARAMETER ?preview_lkh=... (TANPA LOGIN)
+async function checkPublicPreviewMode() {
+  const params = new URLSearchParams(window.location.search);
+  const pubSheet = params.get('preview_lkh');
+  const pubToken = params.get('k') || '';
+  if (!pubSheet) return;
+
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainScreen').style.display = 'none';
+  document.getElementById('publicPreviewScreen').style.display = 'block';
+
+  try {
+    const res = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'getPublicLkh', sheet: pubSheet, token: pubToken })
+    });
+    const data = await res.json();
+    if (data.error) {
+      document.getElementById('publicPreviewContainer').innerHTML = `
+        <div style="text-align:center; padding:60px 20px; color:#fff;">
+          <div style="font-size:42px; margin-bottom:10px;">🔒</div>
+          <h3 style="margin:0 0 8px; color:var(--danger);">Akses Link Tidak Tersedia</h3>
+          <p style="color:#bbb; max-width:450px; margin:0 auto;">${escapeHtml(data.error)}</p>
+        </div>`;
+      return;
+    }
+    profile = data.profile;
+    rows = data.rows || [];
+    document.getElementById('pubHeaderTitle').textContent = `Preview LKH: ${sanitizeText(profile.nama || profile.username)} (${sanitizeText(profile.bulanLaporan)})`;
+    document.getElementById('publicPreviewContainer').innerHTML = buildLkhPreviewHtml();
+    pdfDocInstance = buildJsPdfDocument();
+  } catch (err) {
+    document.getElementById('publicPreviewContainer').innerHTML = `<div style="text-align:center; padding:50px; color:var(--danger);">Gagal memuat Preview LKH: ${escapeHtml(err.message || String(err))}</div>`;
+  }
+}
+
+checkPublicPreviewMode();
 
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 function setMsg(m, c="var(--success)") { const sm = document.getElementById('statusMsg'); sm.textContent = m; sm.style.color = c; }  
