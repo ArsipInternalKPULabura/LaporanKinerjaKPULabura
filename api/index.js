@@ -30,6 +30,46 @@ export default async function handler(req, res) {
       return res.json({ ok: true, message: "Login berhasil", sheetName: user.sheet_name });
     }
 
+    // FITUR BARU: Mengambil data LKH Publik Tanpa Login (Hanya jika diizinkan)
+    if (action === 'getPublicLkh') {
+      const { sheet, token } = payload;
+      if (!sheet) return res.json({ error: "Parameter link tidak valid." });
+
+      const { data: user } = await supabase.from('users').select('*').eq('sheet_name', sheet).single();
+      if (!user) return res.json({ error: "Data LKH tidak ditemukan." });
+
+      // Cek apakah akses publik diizinkan melalui kolom is_public atau token persetujuan
+      const expectedToken = Buffer.from(`PUBLIC_OK_${sheet}`).toString('base64').replace(/=/g, '');
+      const isAllowed = (user.is_public === true) || (user.is_public === undefined && token === expectedToken);
+
+      if (!isAllowed) {
+        return res.json({ error: "Akses publik untuk LKH ini belum diaktifkan atau telah ditutup oleh pemiliknya." });
+      }
+
+      const { data: dbRows } = await supabase.from('lhk_data')
+        .select('*')
+        .eq('sheet_name', sheet)
+        .order('sort_order', { ascending: true });
+
+      const profile = {
+        nama: user?.nama || '', nip: user?.nip || '', jabatan: user?.jabatan || '', unitKerja: user?.unit_kerja || '',
+        bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || sheet,
+        atasanTitle: user?.atasan_title || '', atasanName: user?.atasan_name || '', atasanNip: user?.atasan_nip || '',
+        ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || ''
+      };
+
+      return res.json({ ok: true, profile, rows: dbRows || [] });
+    }
+
+    // FITUR BARU: Mengubah status persetujuan akses link publik
+    if (action === 'setPublicShare') {
+      const { isPublic } = payload;
+      const token = Buffer.from(`PUBLIC_OK_${targetSheet}`).toString('base64').replace(/=/g, '');
+      const { error } = await supabase.from('users').update({ is_public: Boolean(isPublic) }).eq('sheet_name', targetSheet);
+      // Jika kolom is_public belum dibuat di DB, tetap kembalikan token agar link tetap berfungsi
+      return res.json({ ok: true, isPublic: Boolean(isPublic), token, dbWarning: error ? error.message : null });
+    }
+
     if (action === 'getAtasanList') {
       const { data: atasan } = await supabase.from('users')
         .select('nama, username, nip, jabatan, ttd_base64')
@@ -100,11 +140,16 @@ export default async function handler(req, res) {
       const { data: user } = await supabase.from('users').select('*').eq('sheet_name', targetSheet).single();
       const { data: dbRows } = await supabase.from('lhk_data').select('*').eq('sheet_name', targetSheet).order('sort_order', { ascending: true });
       
+      const token = Buffer.from(`PUBLIC_OK_${targetSheet}`).toString('base64').replace(/=/g, '');
       const profile = {
+        sheetName: user?.sheet_name || targetSheet,
         nama: user?.nama || '', nip: user?.nip || '', jabatan: user?.jabatan || '', unitKerja: user?.unit_kerja || '',
         bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || targetSheet,
         atasanTitle: user?.atasan_title || '', atasanName: user?.atasan_name || '', atasanNip: user?.atasan_nip || '',
-        ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || '', status_upload: user?.status_upload || false
+        ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || '',
+        status_upload: user?.status_upload || false,
+        is_public: user?.is_public || false,
+        shareToken: token
       };
       return res.json({ profile, rows: dbRows || [] });
     }
