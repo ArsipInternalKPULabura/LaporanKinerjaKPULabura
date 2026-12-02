@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Portal Laporan Kinerja</title>
   <meta name="theme-color" content="#121212">
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='50' font-family='sans-serif' font-weight='bold' fill='white'>LKH</text></svg>">
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -26,8 +26,9 @@
     .login-header h2 { margin: 0; font-size: 16px; line-height: 1.5; color: #fff; font-weight: 700; }
     .login-notes { margin-top: 20px; font-size: 12px; color: #aaa; background: #262626; padding: 14px; border-radius: 10px; line-height: 1.6; border: 1px solid #333; }
 
-    .auth-tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #161616; padding: 6px; border-radius: 12px; border: 1px solid #333; }
-    .auth-tab-btn { flex: 1; padding: 10px; border-radius: 8px; background: transparent; color: #aaa; font-weight: 700; font-size: 13px; border: 0; cursor: pointer; transition: all .2s; }
+    /* TAB LOGIN & DAFTAR */
+    .auth-tabs { display: flex; gap: 8px; background: #161616; padding: 6px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; }
+    .auth-tab-btn { flex: 1; padding: 10px 12px; border-radius: 8px; border: 0; background: transparent; color: #aaa; font-weight: 700; font-size: 13px; cursor: pointer; transition: all .2s; }
     .auth-tab-btn.active { background: var(--primary); color: #fff; }
     
     .top-actions { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 12px; }
@@ -135,11 +136,11 @@
   </div>
 
   <div class="auth-tabs">
-    <button type="button" id="tabLoginBtn" class="auth-tab-btn active" onclick="switchAuthTab('login')">🔒 Masuk</button>
-    <button type="button" id="tabRegisterBtn" class="auth-tab-btn" onclick="switchAuthTab('register')">📝 Daftar Akun</button>
+    <button type="button" id="tabBtnLogin" class="auth-tab-btn active" onclick="switchAuthTab('login')">🔒 Masuk</button>
+    <button type="button" id="tabBtnRegister" class="auth-tab-btn" onclick="switchAuthTab('register')">📝 Daftar Akun</button>
   </div>
   
-  <!-- FORM MASUK -->
+  <!-- FORM LOGIN -->
   <form id="formLogin" onsubmit="event.preventDefault(); doLogin();">
     <div class="grid">
       <div class="field full">
@@ -159,23 +160,23 @@
     <div class="grid">
       <div class="field full">
         <label for="rNama">Nama Lengkap</label>
-        <input id="rNama" placeholder="Contoh: Fredy Irawan" required>
+        <input id="rNama" placeholder="Contoh: Fredy Irawan Nasution" required>
       </div>
       <div class="field full">
-        <label for="rUser">Username (Huruf kecil, tanpa spasi)</label>
-        <input id="rUser" placeholder="Contoh: fredy" required>
+        <label for="rUser">Username (untuk login)</label>
+        <input id="rUser" placeholder="Contoh: fredy (tanpa spasi)" required oninput="this.value = this.value.toLowerCase().replace(/\s+/g, '')">
       </div>
       <div class="field full">
         <label for="rPass">Buat Kode Akses (Password)</label>
-        <input type="password" id="rPass" placeholder="Buat kode akses bebas" required>
+        <input type="password" id="rPass" placeholder="Minimal 4 karakter" required>
       </div>
     </div>
-    <button type="submit" class="success" style="width:100%;margin-top:20px;padding:14px">📝 DAFTAR & LANGSUNG MASUK</button>
+    <button type="submit" class="success" style="width:100%;margin-top:20px;padding:14px">✅ DAFTAR & LANGSUNG MASUK</button>
   </form>
   
   <div class="login-notes" id="authNotes">
     <b>Panduan Pengguna:</b><br>
-    Jika sudah punya akun, silakan langsung <b>Masuk</b>. Jika belum punya akun, klik tab <b>Daftar Akun</b> di atas (langsung aktif tanpa verifikasi).
+    Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Username tidak membedakan huruf besar/kecil.
   </div>
 </div>
 
@@ -268,7 +269,7 @@
     <div class="field"><label>Nomor (Otomatis)</label><input id="nomor" type="number" readonly style="background:#2a2a2a; color:#888;"></div>
     <div class="field" id="tglField"><label>Hari / Tanggal</label>
       <input type="date" id="tanggalRaw" onchange="formatTanggalIndo()">
-      <input type="text" id="tanggalDisplay" readonly style="display:none; background:#2a2a2a; color:#888; cursor:not-allowed;">
+      <input type="text" id="tanggalReadonly" readonly style="display:none; background:#2a2a2a; color:#aaa; cursor:not-allowed;" title="Tanggal tidak dapat diubah saat edit">
       <input type="hidden" id="tanggalStr">
     </div>
     <div class="field full" id="waktuContainer"><label>Pukul Kegiatan</label>
@@ -397,7 +398,7 @@
     </div>
 
     <div id="shareLinkArea" style="display:none; margin-top:15px;">
-      <label style="display:block; font-size:12px; font-weight:bold; color:#9e9e9e; margin-bottom:6px;">Link Preview Publik (Sub-Link Nama):</label>
+      <label style="display:block; font-size:12px; font-weight:bold; color:#9e9e9e; margin-bottom:6px;">Link Preview Publik:</label>
       <div style="display:flex; gap:8px;">
         <input id="shareUrlInput" readonly style="flex:1; font-size:13px; background:#161616; color:var(--success); border-color:#444;" onclick="this.select()">
         <button class="success" onclick="salinLinkShare()">📋 Salin Link</button>
@@ -451,7 +452,7 @@
 </div>
 
 <script>
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW failed:', err)); }
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
 let pdfDocInstance = null, targetSheetView = null; 
@@ -481,10 +482,11 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function createNameSlug(name) {
+// MEMBUAT SLUG NAMA BERSIH UNTUK SUB-LINK
+function makeNameSlug(name) {
   return String(name || '')
-    .trim()
     .toLowerCase()
+    .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
@@ -562,14 +564,6 @@ const HARI_LIBUR_NASIONAL = {
   "2027-12-24": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)"
 };
 
-function switchAuthTab(mode) {
-  const isLogin = (mode === 'login');
-  document.getElementById('formLogin').style.display = isLogin ? 'block' : 'none';
-  document.getElementById('formRegister').style.display = isLogin ? 'none' : 'block';
-  document.getElementById('tabLoginBtn').classList.toggle('active', isLogin);
-  document.getElementById('tabRegisterBtn').classList.toggle('active', !isLogin);
-}
-
 function recalculateNumbers() {
   let no = 1;
   for (let i = 0; i < rows.length; i++) {
@@ -640,8 +634,20 @@ async function callApi(action, payload={}) {
   if (data.error) throw new Error(data.error); return data;
 }
 
+// PINDAH TAB LOGIN / DAFTAR AKUN
+function switchAuthTab(mode) {
+  const isLogin = (mode === 'login');
+  document.getElementById('formLogin').style.display = isLogin ? 'block' : 'none';
+  document.getElementById('formRegister').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
+  document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
+  document.getElementById('authNotes').innerHTML = isLogin
+    ? '<b>Panduan Pengguna:</b><br>Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Username tidak membedakan huruf besar/kecil.'
+    : '<b>Pendaftaran Instan:</b><br>Buat akun baru tanpa verifikasi email/OTP. Username otomatis menggunakan huruf kecil agar tidak terjadi akun ganda.';
+}
+
 function doLogin() {
-  cred.loginId = document.getElementById('lSheet').value.trim(); 
+  cred.loginId = document.getElementById('lSheet').value.trim().toLowerCase(); 
   cred.password = document.getElementById('lPass').value;
   if(!cred.loginId || !cred.password) return showUiAlert("Username dan Kode Akses wajib diisi!", "Login Gagal");
   callApi('login').then((res) => {
@@ -657,22 +663,18 @@ function doRegister() {
   const username = document.getElementById('rUser').value.trim().toLowerCase().replace(/\s+/g, '');
   const password = document.getElementById('rPass').value;
 
-  if (!nama || !username || !password) {
-    return showUiAlert("Nama Lengkap, Username, dan Kode Akses wajib diisi!", "Pendaftaran Gagal");
-  }
+  if (!nama || !username || !password) return showUiAlert("Nama Lengkap, Username, dan Kode Akses wajib diisi!", "Pendaftaran Gagal");
+  if (password.length < 4) return showUiAlert("Kode Akses minimal 4 karakter.", "Pendaftaran Gagal");
 
   cred.loginId = username;
   cred.password = password;
 
   callApi('register', { nama, username, password }).then((res) => {
     cred.sheetName = res.sheetName;
-    document.getElementById('rNama').value = '';
-    document.getElementById('rUser').value = '';
-    document.getElementById('rPass').value = '';
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('mainScreen').style.display = 'block';
     loadData();
-    showUiAlert(`Akun "${username}" berhasil didaftarkan! Anda sekarang sudah masuk ke portal.`, "Pendaftaran Berhasil");
+    showUiAlert(`Selamat datang, ${nama}! Akun Anda (${username}) berhasil dibuat dan langsung aktif.`, "Pendaftaran Berhasil");
   }).catch(e => {
     showUiAlert(e.message || String(e), "Pendaftaran Gagal");
   });
@@ -1037,7 +1039,7 @@ document.getElementById('sTtdAtasanFile').addEventListener('change', e => { cons
 function saveSettings() {
   setMsg("Menyimpan profil...", "white"); closeModal('modalSettings');
   const p = { 
-    username: sanitizeText(document.getElementById('sUsername').value), 
+    username: sanitizeText(document.getElementById('sUsername').value).toLowerCase().replace(/\s+/g, ''), 
     password: document.getElementById('sPassword').value, 
     bulanLaporan: sanitizeText(document.getElementById('sBulan').value), 
     nama: sanitizeText(document.getElementById('sNama').value), 
@@ -1101,7 +1103,7 @@ function generateBulan() {
   }, "Generate Tanggal Bulanan");
 }
 
-// HANYA TOMBOL BARIS BARU YANG BISA PILIH/UBAH TANGGAL
+// HANYA TOMBOL BARIS BARU YANG BISA MEMILIH / MENGUBAH TANGGAL
 function openAdd() { 
   document.getElementById('modalTitle').textContent = 'Tambah Baris Baru';
   document.getElementById('arrayIndex').value = '';
@@ -1109,13 +1111,15 @@ function openAdd() {
   let maxNum = 0;
   rows.forEach(r => { if(r.nomor && !isNaN(r.nomor)) maxNum = Math.max(maxNum, Number(r.nomor)); });
   document.getElementById('nomor').value = maxNum + 1; 
+
   document.getElementById('tglField').style.display = 'flex';
   document.getElementById('tanggalRaw').style.display = 'block';
   document.getElementById('tanggalRaw').readOnly = false; 
   document.getElementById('tanggalRaw').value = '';
-  document.getElementById('tanggalDisplay').style.display = 'none';
-  document.getElementById('tanggalDisplay').value = '';
+  document.getElementById('tanggalReadonly').style.display = 'none';
+  document.getElementById('tanggalReadonly').value = '';
   document.getElementById('tanggalStr').value = '';
+
   document.getElementById('uraian').value = '';
   document.getElementById('pukulAwal').value = '';
   document.getElementById('pukulAkhir').value = '';
@@ -1133,17 +1137,18 @@ function openEdit(index) {
   document.getElementById('arrayIndex').value = index;
   document.getElementById('insertAfter').value = '';
   document.getElementById('nomor').value = r.nomor;
-  const tglLengkap = formatTanggalLengkap(r.tanggal);
-  document.getElementById('tanggalStr').value = tglLengkap;
-  
+
+  const tglFormatted = formatTanggalLengkap(r.tanggal);
+  document.getElementById('tanggalStr').value = tglFormatted;
   document.getElementById('tanggalRaw').style.display = 'none';
+
   if (!r.nomor && !r.tanggal) {
     document.getElementById('tglField').style.display = 'none';
-    document.getElementById('tanggalDisplay').style.display = 'none';
+    document.getElementById('tanggalReadonly').style.display = 'none';
   } else {
     document.getElementById('tglField').style.display = 'flex';
-    document.getElementById('tanggalDisplay').style.display = 'block';
-    document.getElementById('tanggalDisplay').value = tglLengkap || '-';
+    document.getElementById('tanggalReadonly').style.display = 'block';
+    document.getElementById('tanggalReadonly').value = tglFormatted || '-';
   }
   
   document.getElementById('waktuContainer').style.display = 'flex';
@@ -1156,7 +1161,7 @@ function openEdit(index) {
   }
   document.getElementById('uraian').value = sanitizeText(r.uraian);
   document.getElementById('jumlah').value = sanitizeText(r.jumlah);
-  document.getElementById('link').value = r.link;
+  document.getElementById('link').value = r.link || '';
   document.getElementById('keterangan').value = sanitizeText(r.keterangan);
   document.getElementById('modalForm').classList.add('show'); 
 }
@@ -1169,7 +1174,7 @@ function addLanjutan(index) {
   document.getElementById('tanggalStr').value = '';
   document.getElementById('tglField').style.display = 'none';
   document.getElementById('tanggalRaw').style.display = 'none';
-  document.getElementById('tanggalDisplay').style.display = 'none';
+  document.getElementById('tanggalReadonly').style.display = 'none';
   document.getElementById('waktuContainer').style.display = 'flex'; 
   document.getElementById('uraian').value = '';
   document.getElementById('pukulAwal').value = '';
@@ -1336,7 +1341,7 @@ function buildJsPdfDocument() {
   doc.setFontSize(12);
   doc.text("REKAP LAPORAN CAPAIAN KINERJA", 105, 15, { align: "center" });
   doc.text("APARATUR SIPIL NEGARA (ASN)", 105, 20, { align: "center" });
-  doc.text("KPU KBUPATEN LABUHANBATU UTARA", 105, 25, { align: "center" });
+  doc.text("KPU KABUPATEN LABUHANBATU UTARA", 105, 25, { align: "center" });
 
   let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
   if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
@@ -1445,4 +1450,171 @@ function buildJsPdfDocument() {
     }
   });
 
-  
+  return doc;
+}
+
+function previewPdf() {
+  setMsg("Menyiapkan Preview LKH...", "var(--warning)");
+  try {
+    document.getElementById('lkhPreviewContainer').innerHTML = buildLkhPreviewHtml();
+    pdfDocInstance = buildJsPdfDocument();
+    document.getElementById('modalPdf').classList.add('show');
+    setMsg("Preview siap. Pilih Unduh, Bagikan, atau Simpan.", "var(--success)");
+  } catch (error) {
+    setMsg("Gagal merender Preview.", "red");
+    console.error(error);
+  }
+}
+
+function eksekusiUnduhPdf() {
+  try {
+    const doc = pdfDocInstance || buildJsPdfDocument();
+    const namaFile = `LKH_${sanitizeText(profile.username || profile.nama || 'Pegawai')}_${sanitizeText(profile.bulanLaporan || 'Laporan')}.pdf`;
+    doc.save(namaFile);
+    setMsg("PDF berhasil diunduh.", "var(--success)");
+    closeModal('modalPdf');
+  } catch (e) {
+    showUiAlert("Gagal mengunduh PDF: " + e.message, "Error");
+  }
+}
+
+function eksekusiSimpanKeDrive() {
+  window.open("https://drive.google.com/drive/folders/1zilbvS0QQEE0iqxlQ1__taC91MKpMhCi?usp=drive_link", "_blank", "noopener,noreferrer");
+  closeModal('modalPdf'); setMsg("Tautan Google Drive dibuka...", "var(--warning)");
+  setTimeout(() => { bukaModalKonfirmasiGdrive(); }, 1500); 
+}
+
+// FITUR BAGIKAN LINK PREVIEW PUBLIK DENGAN SUB-LINK NAMA
+function getActiveSheetForShare() {
+  return targetSheetView || profile.sheetName || cred.sheetName;
+}
+
+function generatePublicShareUrl() {
+  const sheet = getActiveSheetForShare();
+  const namaSlug = makeNameSlug(sanitizeText(profile.nama || profile.username || sheet)) || encodeURIComponent(sheet);
+  return `${window.location.origin}/${namaSlug}`;
+}
+
+function updateShareModalUI(isPublic) {
+  const chk = document.getElementById('chkPublicConsent');
+  const statusTxt = document.getElementById('shareConsentStatusText');
+  const linkArea = document.getElementById('shareLinkArea');
+  const urlInput = document.getElementById('shareUrlInput');
+
+  chk.checked = Boolean(isPublic);
+  if (isPublic) {
+    statusTxt.textContent = "✅ Aktif (Siapa saja dengan link ini dapat melihat Preview LKH tanpa login)";
+    statusTxt.style.color = "var(--success)";
+    linkArea.style.display = "block";
+    urlInput.value = generatePublicShareUrl();
+  } else {
+    statusTxt.textContent = "🔒 Nonaktif (Hanya Anda yang dapat melihat LKH ini)";
+    statusTxt.style.color = "#aaa";
+    linkArea.style.display = "none";
+    urlInput.value = "";
+  }
+}
+
+function openShareModal() {
+  const sheet = getActiveSheetForShare();
+  const localConsent = localStorage.getItem(`lkh_public_${sheet}`) === '1';
+  const isAllowed = Boolean(profile.is_public || localConsent);
+  updateShareModalUI(isAllowed);
+  document.getElementById('modalShareLink').classList.add('show');
+}
+
+async function togglePublicShareConsent(isChecked) {
+  const sheet = getActiveSheetForShare();
+  try {
+    const res = await callApi('setPublicShare', { isPublic: isChecked });
+    if (res.token) profile.shareToken = res.token;
+    profile.is_public = isChecked;
+    if (isChecked) localStorage.setItem(`lkh_public_${sheet}`, '1');
+    else localStorage.removeItem(`lkh_public_${sheet}`);
+    updateShareModalUI(isChecked);
+    setMsg(isChecked ? "Akses link publik diaktifkan." : "Akses link publik dinonaktifkan.", "var(--success)");
+  } catch (e) {
+    showUiAlert("Gagal mengubah pengaturan akses publik: " + e.message, "Error");
+    updateShareModalUI(!isChecked);
+  }
+}
+
+function salinLinkShare() {
+  const input = document.getElementById('shareUrlInput');
+  if (!input.value) return;
+  navigator.clipboard.writeText(input.value).then(() => {
+    showUiAlert("Link Preview LKH berhasil disalin! Siapa saja yang membuka link ini akan langsung melihat tampilan Preview LKH tanpa login.", "Link Disalin");
+  }).catch(() => {
+    input.select();
+    document.execCommand('copy');
+    showUiAlert("Link Preview LKH berhasil disalin!", "Link Disalin");
+  });
+}
+
+function bukaLinkPreviewBaru() {
+  const url = document.getElementById('shareUrlInput').value;
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function bagikanKeWhatsApp() {
+  const url = document.getElementById('shareUrlInput').value;
+  if (!url) return;
+  const teks = `Berikut Link Preview LKH *${sanitizeText(profile.nama || profile.username)}* (${sanitizeText(profile.bulanLaporan)}):\n${url}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank', 'noopener,noreferrer');
+}
+
+// CEK OTOMATIS SAAT HALAMAN DIBUKA VIA SUB-LINK NAMA (/nama-pegawai) ATAU ?preview_lkh=...
+async function checkPublicPreviewMode() {
+  const params = new URLSearchParams(window.location.search);
+  const pubSheetParam = params.get('preview_lkh');
+  const pubToken = params.get('k') || '';
+
+  const cleanPath = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '');
+  const ignoredPaths = ['', 'index.html', 'manifest.json', 'sw.js', 'api'];
+  const subLinkSlug = (!ignoredPaths.includes(cleanPath.toLowerCase()) && !cleanPath.includes('.')) ? cleanPath : '';
+
+  const targetIdentifier = pubSheetParam || subLinkSlug;
+  if (!targetIdentifier) return;
+
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainScreen').style.display = 'none';
+  document.getElementById('publicPreviewScreen').style.display = 'block';
+
+  try {
+    const res = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'getPublicLkh',
+        sheet: pubSheetParam || '',
+        slug: subLinkSlug || '',
+        token: pubToken
+      })
+    });
+    const data = await res.json();
+    if (data.error) {
+      document.getElementById('publicPreviewContainer').innerHTML = `
+        <div style="text-align:center; padding:60px 20px; color:#fff;">
+          <div style="font-size:42px; margin-bottom:10px;">🔒</div>
+          <h3 style="margin:0 0 8px; color:var(--danger);">Akses Link Tidak Tersedia</h3>
+          <p style="color:#bbb; max-width:450px; margin:0 auto;">${escapeHtml(data.error)}</p>
+        </div>`;
+      return;
+    }
+    profile = data.profile;
+    rows = data.rows || [];
+    document.getElementById('pubHeaderTitle').textContent = `Preview LKH: ${sanitizeText(profile.nama || profile.username)} (${sanitizeText(profile.bulanLaporan)})`;
+    document.getElementById('publicPreviewContainer').innerHTML = buildLkhPreviewHtml();
+    pdfDocInstance = buildJsPdfDocument();
+  } catch (err) {
+    document.getElementById('publicPreviewContainer').innerHTML = `<div style="text-align:center; padding:50px; color:var(--danger);">Gagal memuat Preview LKH: ${escapeHtml(err.message || String(err))}</div>`;
+  }
+}
+
+checkPublicPreviewMode();
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function setMsg(m, c="var(--success)") { const sm = document.getElementById('statusMsg'); sm.textContent = m; sm.style.color = c; }  
+</script>
+</body>
+</html>
