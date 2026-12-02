@@ -10,6 +10,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='50' font-family='sans-serif' font-weight='bold' fill='white'>LKH</text></svg>">
   
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 
@@ -161,7 +162,7 @@
 
   <section class="hero">
     <div class="top-actions">
-      <button id="btnPengaturan" class="secondary" onclick="openSettings()">⚙️ Pengaturan</button>
+      <button class="secondary" onclick="openSettings()">⚙️ Pengaturan</button>
       <button class="danger" onclick="doLogout()">🚪 Keluar</button>
     </div>
     <div>
@@ -182,8 +183,8 @@
   <section class="card">
     <div class="toolbar">
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <button id="btnGenerate" class="primary" onclick="generateBulan()">📅 Generate Bulan</button> 
-          <button id="btnTambahBaris" class="secondary" onclick="openAdd()">➕ Baris Baru</button>
+          <button class="primary" onclick="generateBulan()">📅 Generate Bulan</button> 
+          <button class="secondary" onclick="openAdd()">➕ Baris Baru</button>
           
           <select id="selBaris" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:10px; border-radius:8px;">
               <option value="0">Tampilkan Semua Data</option>
@@ -333,6 +334,7 @@
         <button class="danger" onclick="closeModal('modalPdf')">✖ Tutup</button>
       </div>
     </div>
+    <!-- Tampilan Preview Kertas LKH langsung di Aplikasi (Bebas Teks Random Base64) -->
     <div id="lkhPreviewContainer" class="preview-scroll-box"></div>
     <div style="display:flex; gap:10px; margin-top:4px; flex-wrap:wrap;">
       <button class="secondary" style="flex:1; padding:14px;" onclick="eksekusiUnduhPdf()">⬇️ UNDUH PDF LOKAL</button>
@@ -432,6 +434,7 @@ function sanitizeText(val) {
   if (!val) return '';
   let s = String(val).trim();
   if (s.startsWith('data:image')) return '';
+  // Hapus potongan string base64 acak tanpa spasi (seperti 757h0OAsAAAAAAAAAAAAA)
   s = s.replace(/\b[A-Za-z0-9+/=]{18,}\b/g, (match) => {
     if (/^https?:\/\//i.test(match)) return match;
     if (/A{5,}|[0-9].*[A-Z].*[a-z]/.test(match)) return '';
@@ -450,6 +453,7 @@ function escapeHtml(str) {
 
 // DAFTAR HARI LIBUR NASIONAL & CUTI BERSAMA RESMI (SKB 3 MENTERI 2025 - 2027)
 const HARI_LIBUR_NASIONAL = {
+  // 2025
   "2025-01-01": "Tahun Baru 2025 Masehi",
   "2025-01-27": "Isra Mikraj Nabi Muhammad SAW",
   "2025-01-28": "Cuti Bersama Tahun Baru Imlek 2576 Kongzili",
@@ -475,6 +479,7 @@ const HARI_LIBUR_NASIONAL = {
   "2025-12-25": "Kelahiran Yesus Kristus (Hari Natal)",
   "2025-12-26": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)",
 
+  // 2026
   "2026-01-01": "Tahun Baru 2026 Masehi",
   "2026-01-16": "Isra Mikraj Nabi Muhammad SAW",
   "2026-02-16": "Cuti Bersama Tahun Baru Imlek 2577 Kongzili",
@@ -497,6 +502,7 @@ const HARI_LIBUR_NASIONAL = {
   "2026-12-24": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)",
   "2026-12-25": "Kelahiran Yesus Kristus (Hari Natal)",
 
+  // 2027
   "2027-01-01": "Tahun Baru 2027 Masehi",
   "2027-01-05": "Isra Mikraj Nabi Muhammad SAW",
   "2027-02-05": "Cuti Bersama Tahun Baru Imlek 2578 Kongzili",
@@ -618,14 +624,9 @@ function loadData() {
     document.getElementById('pUnit').textContent = unitFix;
     document.getElementById('pBulan').textContent = sanitizeText(profile.bulanLaporan) || '-';
     
-    updateUIGdriveHero();
-
-    const isViewingBawahan = Boolean(targetSheetView);
-    document.getElementById('btnGenerate').style.display = isViewingBawahan ? 'none' : 'inline-block';
-    document.getElementById('btnTambahBaris').style.display = isViewingBawahan ? 'none' : 'inline-block';
-    document.getElementById('btnPengaturan').style.display = isViewingBawahan ? 'none' : 'inline-block';
+    updateUIGdriveHero(); 
     
-    if(!isViewingBawahan) { 
+    if(!targetSheetView) { 
       cekAdminBawahan(); 
       document.getElementById('pModeTampilan').textContent = "Data Anda Sendiri"; 
     } else { 
@@ -969,7 +970,7 @@ function saveSettings() {
     nama: sanitizeText(document.getElementById('sNama').value), 
     nip: sanitizeText(document.getElementById('sNip').value), 
     jabatan: sanitizeText(document.getElementById('sJabatan').value), 
-    unitKerja: document.getElementById('sUnit').value, 
+    unitKerja: sanitizeText(document.getElementById('sUnit').value), 
     atasanTitle: sanitizeText(document.getElementById('sAtasanTitle').value), 
     atasanName: sanitizeText(document.getElementById('sAtasanName').value), 
     atasanNip: sanitizeText(document.getElementById('sAtasanNip').value) 
@@ -1212,7 +1213,7 @@ function buildJsPdfDocument() {
   doc.setFontSize(12);
   doc.text("REKAP LAPORAN CAPAIAN KINERJA", 105, 15, { align: "center" });
   doc.text("APARATUR SIPIL NEGARA (ASN)", 105, 20, { align: "center" });
-  doc.text("KPU KABUPATEN LABUHANBATU UTARA", 105, 25, { align: "center" });
+  doc.text("KPU KBUPATEN LABUHANBATU UTARA", 105, 25, { align: "center" });
 
   let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
   if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
