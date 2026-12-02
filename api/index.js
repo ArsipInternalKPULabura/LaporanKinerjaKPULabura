@@ -15,31 +15,86 @@ export default async function handler(req, res) {
     const aktorLogin = payload.aktorLogin || loginId;
     const targetSheet = payload.targetSheet || aktorLogin;
 
+    // 1. LOGIN KETAT (Tidak membedakan huruf besar/kecil & TIDAK membuat user baru)
     if (action === 'login') {
-      let { data: user } = await supabase.from('users')
-        .select('*').or(`sheet_name.eq.${loginId},username.eq.${loginId}`).eq('password', password).single();
-
-      if (!user) {
-        let autoRole = (String(loginId).toLowerCase() === 'superadmin') ? 'Super Admin' : 'User';
-        const { data: newUser, error: insertErr } = await supabase.from('users').insert([{
-          sheet_name: loginId, username: loginId, nama: loginId, password: password, role: autoRole, jabatan: '' 
-        }]).select().single();
-        if (insertErr) return res.json({ error: "ID Pengguna tidak ditemukan atau Kode Akses salah." });
-        user = newUser;
+      const cleanId = String(loginId || '').trim();
+      const cleanPass = String(password || '');
+      if (!cleanId || !cleanPass) {
+        return res.json({ error: "Username dan Kode Akses wajib diisi." });
       }
-      return res.json({ ok: true, message: "Login berhasil", sheetName: user.sheet_name });
+
+      const { data: users } = await supabase
+        .from('users')
+        .select('*')
+        .or(`sheet_name.ilike.${cleanId},username.ilike.${cleanId}`);
+
+      if (!users || users.length === 0) {
+        return res.json({ error: "Akun tidak ditemukan. Silakan daftar akun terlebih dahulu." });
+      }
+
+      const matchedUser = users.find(u => String(u.password) === cleanPass);
+      if (!matchedUser) {
+        return res.json({ error: "Kode Akses / Password salah." });
+      }
+
+      return res.json({ ok: true, message: "Login berhasil", sheetName: matchedUser.sheet_name });
     }
 
-    // FITUR BARU: Mengambil data LKH Publik Tanpa Login (Hanya jika diizinkan)
+    // 2. DAFTAR AKUN MUDAH (Tanpa Verifikasi & Anti-Duplikat Huruf Besar/Kecil)
+    if (action === 'register') {
+      const cleanNama = String(payload.nama || '').trim();
+      const cleanUsername = String(payload.username || '').trim().toLowerCase().replace(/\s+/g, '');
+      const cleanPass = String(payload.password || '').trim();
+
+      if (!cleanNama || !cleanUsername || !cleanPass) {
+        return res.json({ error: "Nama Lengkap, Username, dan Kode Akses wajib diisi." });
+      }
+
+      const { data: existing } = await supabase
+        .from('users')
+        .select('sheet_name, username')
+        .or(`sheet_name.ilike.${cleanUsername},username.ilike.${cleanUsername}`);
+
+      if (existing && existing.length > 0) {
+        return res.json({ error: `Username "${cleanUsername}" sudah terdaftar. Silakan gunakan username lain atau langsung Masuk.` });
+      }
+
+      const autoRole = cleanUsername === 'superadmin' ? 'Super Admin' : 'User';
+      const { data: newUser, error: insertErr } = await supabase
+        .from('users')
+        .insert([{
+          sheet_name: cleanUsername,
+          username: cleanUsername,
+          nama: cleanNama,
+          password: cleanPass,
+          role: autoRole,
+          jabatan: ''
+        }])
+        .select()
+        .single();
+
+      if (insertErr) {
+        return res.json({ error: "Gagal mendaftar akun: " + insertErr.message });
+      }
+
+      return res.json({ ok: true, message: "Pendaftaran berhasil!", sheetName: newUser.sheet_name });
+    }
+
+    // 3. AMBIL DATA LKH PUBLIK (Mendukung Sub-Link Nama/Username)
     if (action === 'getPublicLkh') {
       const { sheet, token } = payload;
       if (!sheet) return res.json({ error: "Parameter link tidak valid." });
 
-      const { data: user } = await supabase.from('users').select('*').eq('sheet_name', sheet).single();
+      const cleanSheet = decodeURIComponent(String(sheet)).trim();
+      const { data: users } = await supabase
+        .from('users')
+        .select('*')
+        .or(`sheet_name.ilike.${cleanSheet},username.ilike.${cleanSheet},nama.ilike.${cleanSheet}`);
+
+      const user = users && users.length > 0 ? users[0] : null;
       if (!user) return res.json({ error: "Data LKH tidak ditemukan." });
 
-      // Cek apakah akses publik diizinkan melalui kolom is_public atau token persetujuan
-      const expectedToken = Buffer.from(`PUBLIC_OK_${sheet}`).toString('base64').replace(/=/g, '');
+      const expectedToken = Buffer.from(`PUBLIC_OK_${user.sheet_name}`).toString('base64').replace(/=/g, '');
       const isAllowed = (user.is_public === true) || (user.is_public === undefined && token === expectedToken);
 
       if (!isAllowed) {
@@ -48,12 +103,12 @@ export default async function handler(req, res) {
 
       const { data: dbRows } = await supabase.from('lhk_data')
         .select('*')
-        .eq('sheet_name', sheet)
+        .eq('sheet_name', user.sheet_name)
         .order('sort_order', { ascending: true });
 
       const profile = {
         nama: user?.nama || '', nip: user?.nip || '', jabatan: user?.jabatan || '', unitKerja: user?.unit_kerja || '',
-        bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || sheet,
+        bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || user.sheet_name,
         atasanTitle: user?.atasan_title || '', atasanName: user?.atasan_name || '', atasanNip: user?.atasan_nip || '',
         ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || ''
       };
@@ -61,12 +116,10 @@ export default async function handler(req, res) {
       return res.json({ ok: true, profile, rows: dbRows || [] });
     }
 
-    // FITUR BARU: Mengubah status persetujuan akses link publik
     if (action === 'setPublicShare') {
       const { isPublic } = payload;
       const token = Buffer.from(`PUBLIC_OK_${targetSheet}`).toString('base64').replace(/=/g, '');
       const { error } = await supabase.from('users').update({ is_public: Boolean(isPublic) }).eq('sheet_name', targetSheet);
-      // Jika kolom is_public belum dibuat di DB, tetap kembalikan token agar link tetap berfungsi
       return res.json({ ok: true, isPublic: Boolean(isPublic), token, dbWarning: error ? error.message : null });
     }
 
@@ -164,7 +217,7 @@ export default async function handler(req, res) {
       let updateData = {
         nama: profile.nama, nip: profile.nip, jabatan: profile.jabatan,
         atasan_title: profile.atasanTitle, atasan_name: profile.atasanName,
-        atasan_nip: profile.atasanNip, username: profile.username || targetSheet, 
+        atasan_nip: profile.atasanNip, username: (profile.username || targetSheet).trim().toLowerCase(), 
         unit_kerja: unitKerjaBaru, bulan_laporan: profile.bulanLaporan
       };
       
