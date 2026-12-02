@@ -41,7 +41,10 @@
     .meta b { font-size: 14px; color: #fff; display: block; line-height: 1.4; }
     
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-top: 16px; }
-    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 15px;}
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px;}
+    .sub-toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; padding: 10px 14px; background: #181818; border-radius: 10px; border: 1px solid #333; }
+    .progress-badge { font-size: 12px; font-weight: bold; color: var(--success); background: rgba(3,218,198,0.12); border: 1px solid rgba(3,218,198,0.35); padding: 6px 12px; border-radius: 999px; }
+
     button { border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; font: inherit; transition: opacity .2s; }
     button:hover { opacity: .85; } 
     .primary { background: var(--primary); color: #fff; } 
@@ -49,18 +52,27 @@
     .danger { background: var(--danger); color: #000; } 
     .success { background: var(--success); color: #000; }
     .warning { background: var(--warning); color: #000; }
+    .info { background: #8b5cf6; color: #fff; }
     
     input, textarea, select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font: inherit; background: #2c2c2c; color: #fff; outline: none; }
     input:focus, textarea:focus, select:focus { border-color: var(--primary); }
-    .status { font-size: 13px; color: var(--success); margin-top: 10px; font-weight: bold; }
+    .status { font-size: 13px; color: var(--success); margin-top: 8px; font-weight: bold; }
     
     .table-container { overflow-x: auto; max-width: 100vw; border-radius: 10px; margin-top: 10px; border: 1px solid #555; background: var(--table-bg); position: relative; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 900px; } 
     th, td { border-bottom: 1px solid #555; border-right: 1px solid #555; padding: 12px 10px; text-align: center; vertical-align: middle; } 
     th { background: #1a1a1a; color: #fff; font-weight: bold; border-top: 1px solid #555; }
     
+    /* STICKY KOLOM NO (KIRI) & AKSI (KANAN) */
     #lhkTable th:nth-child(1), #lhkTable td:nth-child(1) { position: sticky; left: 0; z-index: 2; background: #1a1a1a; width: 45px; border-left: 1px solid #555;}
     #lhkTable td:nth-child(1) { background: #1e1e1e; }
+    #lhkTable th:last-child, #lhkTable td:last-child { position: sticky; right: 0; z-index: 2; background: #1a1a1a; border-left: 1px solid #555; box-shadow: -3px 0 8px rgba(0,0,0,0.35); }
+    #lhkTable td:last-child { background: #1e1e1e; }
+
+    .row-highlight td { background: rgba(59, 130, 246, 0.22) !important; transition: background 0.4s ease; }
+    .durasi-badge { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: bold; }
+    .durasi-ok { background: rgba(3, 218, 198, 0.15); color: var(--success); border: 1px solid rgba(3, 218, 198, 0.4); }
+    .durasi-kurang { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.4); }
     
     .action-group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } 
     .action-group button { padding: 8px 10px; font-size: 11px; flex: 1; }
@@ -73,6 +85,17 @@
     .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 8px; color: #9e9e9e; }
     #mainScreen { display: none; }
     #publicPreviewScreen { display: none; min-height: 100vh; padding: 20px 12px; background: #121212; }
+
+    /* TOMBOL PRESET CEPAT */
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn { padding: 5px 9px; font-size: 11px; border-radius: 6px; background: #2a2a2a; color: #ddd; border: 1px solid #4a4a4a; font-weight: 600; cursor: pointer; }
+    .preset-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); opacity: 1; }
+
+    /* DAFTAR PILIH BANYAK HARI */
+    .bulk-days-box { max-height: 185px; overflow-y: auto; background: #161616; border: 1px solid #444; border-radius: 10px; padding: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+    .bulk-day-item { display: flex; align-items: center; gap: 8px; background: #262626; padding: 8px 10px; border-radius: 8px; border: 1px solid #3f3f3f; font-size: 12px; cursor: pointer; user-select: none; }
+    .bulk-day-item input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .bulk-day-item.filled { border-color: #2f5e58; }
 
     /* GAYA KERTAS PREVIEW LKH (BEBAS KARAKTER ACAK BASE64 & IDENTIK DENGAN PDF) */
     .preview-scroll-box { flex: 1; overflow: auto; background: #2b2b2b; border-radius: 12px; padding: 20px 10px; border: 1px solid #444; margin-bottom: 12px; }
@@ -88,11 +111,11 @@
     .lkh-sign-table td { border: none !important; padding: 3px 6px !important; text-align: center !important; vertical-align: middle; color: #000; background: transparent !important; }
     .lkh-sign-img { max-height: 60px; max-width: 140px; object-fit: contain; display: block; margin: 4px auto; }
 
-    #modalForm .dialog { padding: 25px; border-radius: 12px; }
-    #modalForm .field { margin-bottom: 5px; display: flex; flex-direction: column; }
-    #modalForm .field label { font-weight: bold; margin-bottom: 6px; font-size: 13px; color: #9e9e9e; }
-    #modalForm .field input, #modalForm .field textarea { padding: 10px; border: 1px solid #444; border-radius: 6px; font-size: 14px; }
-    #modalForm .field textarea { resize: vertical; min-height: 80px; text-align: center; }
+    #modalForm .dialog, #modalBulkFill .dialog { padding: 25px; border-radius: 12px; }
+    #modalForm .field, #modalBulkFill .field { margin-bottom: 5px; display: flex; flex-direction: column; }
+    #modalForm .field label, #modalBulkFill .field label { font-weight: bold; margin-bottom: 6px; font-size: 13px; color: #9e9e9e; }
+    #modalForm .field input, #modalForm .field textarea, #modalBulkFill .field input, #modalBulkFill .field textarea { padding: 10px; border: 1px solid #444; border-radius: 6px; font-size: 14px; }
+    #modalForm .field textarea, #modalBulkFill .field textarea { resize: vertical; min-height: 80px; text-align: center; }
     #waktuContainer { display: flex; gap: 10px; align-items: center; }
 
     .copy-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
@@ -176,7 +199,7 @@
   
   <div class="login-notes" id="authNotes">
     <b>Panduan Pengguna:</b><br>
-    Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Username tidak membedakan huruf besar/kecil.
+    Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Sesi login akan tersimpan otomatis di perangkat ini.
   </div>
 </div>
 
@@ -213,29 +236,37 @@
 
   <section class="card">
     <div class="toolbar">
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <div id="ownerToolbarBtns" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button class="primary" onclick="generateBulan()">📅 Generate Bulan</button> 
           <button class="secondary" onclick="openAdd()">➕ Baris Baru</button>
-          
-          <select id="selBaris" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:10px; border-radius:8px;">
-              <option value="0">Tampilkan Semua Data</option>
-              <option value="5">5 Kegiatan / Halaman</option>
-              <option value="6">6 Kegiatan / Halaman</option>
-              <option value="7">7 Kegiatan / Halaman</option>
-              <option value="8">8 Kegiatan / Halaman</option>
-              <option value="9">9 Kegiatan / Halaman</option>
-              <option value="10">10 Kegiatan / Halaman</option>
-              <option value="15">15 Kegiatan / Halaman</option>
-              <option value="20">20 Kegiatan / Halaman</option>
-              <option value="25">25 Kegiatan / Halaman</option>
-              <option value="30">30 Kegiatan / Halaman</option>
-              <option value="40">40 Kegiatan / Halaman</option>
-              <option value="50">50 Kegiatan / Halaman</option>
-          </select>
+          <button class="info" onclick="openBulkFillModal()">📋 Isi Banyak Hari</button>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="warning" onclick="openShareModal()">🔗 Bagikan Link</button>
         <button class="success" onclick="previewPdf()">👁️ Preview & Unduh PDF</button>
+      </div>
+    </div>
+
+    <!-- SUB-TOOLBAR: PROGRES, FILTER KOSONG, HARI INI, PAGINASI -->
+    <div class="sub-toolbar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <span id="progressBadge" class="progress-badge">Terisi: 0 / 0 Hari</span>
+        <button class="secondary" style="padding:7px 11px; font-size:12px;" onclick="lompatKeHariIni()">📍 Hari Ini</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <select id="selFilterStatus" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:8px 10px; font-size:12px; border-radius:8px;">
+          <option value="all">Semua Hari</option>
+          <option value="empty">Hanya yang Kosong</option>
+          <option value="filled">Hanya yang Terisi</option>
+        </select>
+        <select id="selBaris" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:8px 10px; font-size:12px; border-radius:8px;">
+            <option value="0">Tampilkan Semua</option>
+            <option value="5">5 / Halaman</option>
+            <option value="10">10 / Halaman</option>
+            <option value="15">15 / Halaman</option>
+            <option value="20">20 / Halaman</option>
+            <option value="30">30 / Halaman</option>
+        </select>
       </div>
     </div>
     
@@ -245,13 +276,13 @@
         <thead>
           <tr>
             <th width="45">NO</th>
-            <th width="160">HARI / TANGGAL</th>
-            <th width="100">PUKUL</th>
+            <th width="165">HARI / TANGGAL</th>
+            <th width="105">PUKUL</th>
             <th>URAIAN KEGIATAN</th>
             <th width="120">JUMLAH REALISASI<br>BUKTI DUKUNG</th>
             <th width="80">LINK BUKTI DUKUNG</th>
             <th width="100">KETERANGAN</th>
-            <th width="130">AKSI</th>
+            <th width="135">AKSI</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -263,7 +294,10 @@
 
 <!-- Modal Form Edit/Tambah -->
 <div class="modal" id="modalForm"><div class="dialog">
-  <h2 id="modalTitle" style="margin-top:0;">Isi Kegiatan</h2>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+    <h2 id="modalTitle" style="margin:0;">Isi Kegiatan</h2>
+    <button type="button" class="secondary" style="padding:6px 10px; font-size:11px;" onclick="salinDariSebelumnya()">📋 Salin Kegiatan Sebelumnya</button>
+  </div>
   <input type="hidden" id="arrayIndex"> <input type="hidden" id="insertAfter">
   <div class="grid">
     <div class="field"><label>Nomor (Otomatis)</label><input id="nomor" type="number" readonly style="background:#2a2a2a; color:#888;"></div>
@@ -273,16 +307,89 @@
       <input type="hidden" id="tanggalStr">
     </div>
     <div class="field full" id="waktuContainer"><label>Pukul Kegiatan</label>
-      <div style="display:flex; gap:10px; align-items:center;">
+      <div style="display:flex; gap:10px; align-items:center; width:100%;">
         <input type="time" id="pukulAwal" style="flex:1;"><span style="color:#fff;"> s/d </span><input type="time" id="pukulAkhir" style="flex:1;">
       </div>
+      <div class="preset-row">
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','12:00')">08:00 - 12:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','13:00','16:00')">13:00 - 16:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','16:00')">08:00 - 16:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','16:30')">08:00 - 16:30</button>
+      </div>
     </div>
-    <div class="field"><label>Jumlah Realisasi Bukti Dukung</label><input id="jumlah" placeholder="1 Kegiatan"></div>
+    <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
+      <input id="jumlah" placeholder="1 Kegiatan">
+      <div class="preset-row">
+        <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Kegiatan'">1 Kegiatan</button>
+        <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Dokumen'">1 Dokumen</button>
+        <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Laporan'">1 Laporan</button>
+      </div>
+    </div>
     <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="link"></div>
     <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
     <div class="field full"><label>Uraian Kegiatan</label><textarea id="uraian" rows="5" placeholder="Ketik uraian kegiatan..."></textarea></div>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalForm')">Batal</button><button class="primary" onclick="saveRow()">💾 SIMPAN</button></div>
+</div></div>
+
+<!-- MODAL BARU: ISI BANYAK HARI SEKALIGUS -->
+<div class="modal" id="modalBulkFill"><div class="dialog">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h2 style="margin:0; color:#fff;">📋 Isi Kegiatan untuk Banyak Hari</h2>
+    <button class="danger" style="padding:6px 12px;" onclick="closeModal('modalBulkFill')">✖</button>
+  </div>
+  <p style="color:#bbb; font-size:12px; margin-top:0; margin-bottom:12px;">
+    Centang beberapa tanggal yang ingin diisi sekaligus, lalu masukkan detail kegiatan di bawah.
+  </p>
+
+  <div class="field full" style="margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+      <label style="margin:0; color:#fff;">Pilih Tanggal Tujuan (<span id="bulkSelectedCount">0</span> dipilih):</label>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="preset-btn" onclick="selectBulkDays('empty')">Pilih Semua Kosong</button>
+        <button type="button" class="preset-btn" onclick="selectBulkDays('all')">Pilih Semua</button>
+        <button type="button" class="preset-btn" onclick="selectBulkDays('none')">Reset</button>
+      </div>
+    </div>
+    <div id="bulkDaysList" class="bulk-days-box"></div>
+  </div>
+
+  <div class="grid">
+    <div class="field full">
+      <label>Mode Pengisian</label>
+      <select id="bulkMode">
+        <option value="replace">Timpa / Isi pada baris utama tanggal terpilih</option>
+        <option value="append">Tambahkan sebagai kegiatan lanjutan (di bawah tanggal terpilih)</option>
+      </select>
+    </div>
+    <div class="field full"><label>Pukul Kegiatan</label>
+      <div style="display:flex; gap:10px; align-items:center; width:100%;">
+        <input type="time" id="bPukulAwal" style="flex:1;"><span style="color:#fff;"> s/d </span><input type="time" id="bPukulAkhir" style="flex:1;">
+      </div>
+      <div class="preset-row">
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','12:00')">08:00 - 12:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','13:00','16:00')">13:00 - 16:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','16:00')">08:00 - 16:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','16:30')">08:00 - 16:30</button>
+      </div>
+    </div>
+    <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
+      <input id="bJumlah" placeholder="1 Kegiatan">
+      <div class="preset-row">
+        <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Kegiatan'">1 Kegiatan</button>
+        <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Dokumen'">1 Dokumen</button>
+        <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Laporan'">1 Laporan</button>
+      </div>
+    </div>
+    <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="bLink"></div>
+    <div class="field full"><label>Keterangan (Opsional)</label><input id="bKeterangan" placeholder=""></div>
+    <div class="field full"><label>Uraian Kegiatan</label><textarea id="bUraian" rows="4" placeholder="Ketik uraian kegiatan yang akan diterapkan ke semua hari terpilih..."></textarea></div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">
+    <button class="secondary" onclick="closeModal('modalBulkFill')">Batal</button>
+    <button class="info" onclick="eksekusiBulkFill()">💾 SIMPAN KE HARI TERPILIH</button>
+  </div>
 </div></div>
 
 <!-- Modal Pengaturan -->
@@ -454,6 +561,7 @@
 <script>
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
+const SESSION_KEY = 'lkh_session_v1';
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
 let pdfDocInstance = null, targetSheetView = null; 
 let listAtasanDB = [], listBawahanSheets = []; 
@@ -461,7 +569,6 @@ let currentPage = 1;
 let copySourceRowIdx = null;
 let cachedMyRowsForCopy = [];
 
-// PEMBERSIH TEKS ACAK / BASE64 BOCOR PADA KOLOM TEKS
 function sanitizeText(val) {
   if (!val) return '';
   let s = String(val).trim();
@@ -482,7 +589,6 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-// MEMBUAT SLUG NAMA BERSIH UNTUK SUB-LINK
 function makeNameSlug(name) {
   return String(name || '')
     .toLowerCase()
@@ -491,9 +597,7 @@ function makeNameSlug(name) {
     .replace(/^-+|-+$/g, '');
 }
 
-// DAFTAR HARI LIBUR NASIONAL & CUTI BERSAMA RESMI (SKB 3 MENTERI 2025 - 2027)
 const HARI_LIBUR_NASIONAL = {
-  // 2025
   "2025-01-01": "Tahun Baru 2025 Masehi",
   "2025-01-27": "Isra Mikraj Nabi Muhammad SAW",
   "2025-01-28": "Cuti Bersama Tahun Baru Imlek 2576 Kongzili",
@@ -519,7 +623,6 @@ const HARI_LIBUR_NASIONAL = {
   "2025-12-25": "Kelahiran Yesus Kristus (Hari Natal)",
   "2025-12-26": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)",
 
-  // 2026
   "2026-01-01": "Tahun Baru 2026 Masehi",
   "2026-01-16": "Isra Mikraj Nabi Muhammad SAW",
   "2026-02-16": "Cuti Bersama Tahun Baru Imlek 2577 Kongzili",
@@ -542,7 +645,6 @@ const HARI_LIBUR_NASIONAL = {
   "2026-12-24": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)",
   "2026-12-25": "Kelahiran Yesus Kristus (Hari Natal)",
 
-  // 2027
   "2027-01-01": "Tahun Baru 2027 Masehi",
   "2027-01-05": "Isra Mikraj Nabi Muhammad SAW",
   "2027-02-05": "Cuti Bersama Tahun Baru Imlek 2578 Kongzili",
@@ -620,6 +722,27 @@ function formatTanggalLengkap(tglStr) {
   return `${namaHari[d.getDay()]}, ${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+// HITUNG DURASI MENIT DARI STRING PUKUL (MISAL "08:00 - 12:00 WIB")
+function hitungMenitPukul(pukulStr) {
+  if (!pukulStr) return 0;
+  const m = String(pukulStr).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+  if (!m) return 0;
+  const start = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  const end = parseInt(m[3], 10) * 60 + parseInt(m[4], 10);
+  return end > start ? (end - start) : 0;
+}
+
+function formatDurasiBadge(totalMenit) {
+  if (totalMenit <= 0) return '';
+  const jam = Math.floor(totalMenit / 60);
+  const mnt = totalMenit % 60;
+  const label = mnt > 0 ? `${jam}j ${mnt}m` : `${jam}j`;
+  if (totalMenit >= 450) {
+    return `<div class="durasi-badge durasi-ok" title="Memenuhi minimal 7 jam 30 menit">⏱️ ${label} ✅</div>`;
+  }
+  return `<div class="durasi-badge durasi-kurang" title="Kurang dari 7 jam 30 menit">⏱️ ${label} ⚠️</div>`;
+}
+
 function initBulanDropdown() {
   const sb = document.getElementById('sBulan'), n = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   let opt = ''; for(let y=2025; y<=2027; y++) for(let i=0; i<12; i++) opt += `<option value="${n[i]} ${y}">${n[i]} ${y}</option>`;
@@ -634,7 +757,14 @@ async function callApi(action, payload={}) {
   if (data.error) throw new Error(data.error); return data;
 }
 
-// PINDAH TAB LOGIN / DAFTAR AKUN
+function saveSession() {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(cred)); } catch(e){}
+}
+
+function clearSession() {
+  try { localStorage.removeItem(SESSION_KEY); } catch(e){}
+}
+
 function switchAuthTab(mode) {
   const isLogin = (mode === 'login');
   document.getElementById('formLogin').style.display = isLogin ? 'block' : 'none';
@@ -642,7 +772,7 @@ function switchAuthTab(mode) {
   document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
   document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
   document.getElementById('authNotes').innerHTML = isLogin
-    ? '<b>Panduan Pengguna:</b><br>Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Username tidak membedakan huruf besar/kecil.'
+    ? '<b>Panduan Pengguna:</b><br>Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Sesi login akan tersimpan otomatis di perangkat ini.'
     : '<b>Pendaftaran Instan:</b><br>Buat akun baru tanpa verifikasi email/OTP. Username otomatis menggunakan huruf kecil agar tidak terjadi akun ganda.';
 }
 
@@ -652,6 +782,7 @@ function doLogin() {
   if(!cred.loginId || !cred.password) return showUiAlert("Username dan Kode Akses wajib diisi!", "Login Gagal");
   callApi('login').then((res) => {
     cred.sheetName = res.sheetName; 
+    saveSession();
     document.getElementById('loginScreen').style.display = 'none'; 
     document.getElementById('mainScreen').style.display = 'block'; 
     loadData();
@@ -671,6 +802,7 @@ function doRegister() {
 
   callApi('register', { nama, username, password }).then((res) => {
     cred.sheetName = res.sheetName;
+    saveSession();
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('mainScreen').style.display = 'block';
     loadData();
@@ -681,10 +813,30 @@ function doRegister() {
 }
 
 function doLogout() {
+  clearSession();
   cred = {loginId:'', password:'', sheetName:''}; targetSheetView = null;
   document.getElementById('mainScreen').style.display = 'none'; 
   document.getElementById('loginScreen').style.display = 'block';
   switchAuthTab('login');
+}
+
+function tryAutoLogin() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.loginId || !saved.password) return;
+    cred = saved;
+    callApi('login').then((res) => {
+      cred.sheetName = res.sheetName;
+      saveSession();
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('mainScreen').style.display = 'block';
+      loadData();
+    }).catch(() => {
+      clearSession();
+    });
+  } catch (e) { clearSession(); }
 }
 
 function loadData() {
@@ -701,11 +853,14 @@ function loadData() {
     
     updateUIGdriveHero(); 
     
+    const ownerBtns = document.getElementById('ownerToolbarBtns');
     if(!targetSheetView) { 
       cekAdminBawahan(); 
       document.getElementById('pModeTampilan').textContent = "Data Anda Sendiri"; 
+      if(ownerBtns) ownerBtns.style.display = 'flex';
     } else { 
       document.getElementById('pModeTampilan').textContent = `Melihat LKH: ${sanitizeText(profile.nama || profile.username)}`; 
+      if(ownerBtns) ownerBtns.style.display = 'none';
     }
     
     renderRowsUI(); setMsg("Data termuat.");
@@ -789,17 +944,7 @@ async function cekStatusUpload() {
 
 function goToPage(p) { currentPage = p; renderRowsUI(); }
 
-function renderRowsUI() {
-  const tb = document.getElementById('tbody');
-  const pgCtrl = document.getElementById('paginationCtrl');
-  const isViewingBawahan = (targetSheetView !== null);
-  
-  if(!rows.length) { 
-      tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px">Belum ada kegiatan.</td></tr>'; 
-      pgCtrl.innerHTML = '';
-      return; 
-  }
-  
+function buildRowGroups() {
   let groups = []; let currentGroup = null;
   for(let i=0; i<rows.length; i++) {
       let r = rows[i];
@@ -811,6 +956,41 @@ function renderRowsUI() {
           else { currentGroup = { parent: {nomor:'', tanggal:''}, children: [{...r, index: i}], index: i }; groups.push(currentGroup); }
       }
   }
+  return groups;
+}
+
+function isGroupFilled(g) {
+  if (sanitizeText(g.parent.uraian) || sanitizeText(g.parent.pukul)) return true;
+  return g.children.some(c => sanitizeText(c.uraian) || sanitizeText(c.pukul));
+}
+
+function renderRowsUI() {
+  const tb = document.getElementById('tbody');
+  const pgCtrl = document.getElementById('paginationCtrl');
+  const progEl = document.getElementById('progressBadge');
+  const isViewingBawahan = (targetSheetView !== null);
+  
+  if(!rows.length) { 
+      tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px">Belum ada kegiatan.</td></tr>'; 
+      pgCtrl.innerHTML = '';
+      if (progEl) progEl.textContent = 'Terisi: 0 / 0 Hari';
+      return; 
+  }
+  
+  const allGroups = buildRowGroups();
+  const filledCount = allGroups.filter(isGroupFilled).length;
+  if (progEl) progEl.textContent = `Terisi: ${filledCount} / ${allGroups.length} Hari`;
+
+  const filterVal = document.getElementById('selFilterStatus') ? document.getElementById('selFilterStatus').value : 'all';
+  let groups = allGroups;
+  if (filterVal === 'empty') groups = allGroups.filter(g => !isGroupFilled(g));
+  else if (filterVal === 'filled') groups = allGroups.filter(isGroupFilled);
+
+  if (!groups.length) {
+      tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:35px;color:#aaa;">Tidak ada baris yang sesuai dengan filter.</td></tr>';
+      pgCtrl.innerHTML = '';
+      return;
+  }
 
   let limitPerPage = parseInt(document.getElementById('selBaris').value);
   let totalPages = limitPerPage === 0 ? 1 : Math.ceil(groups.length / limitPerPage);
@@ -821,6 +1001,9 @@ function renderRowsUI() {
   let html = '';
   displayGroups.forEach(g => {
       let rowspan = 1 + g.children.length;
+      let totalMenit = hitungMenitPukul(g.parent.pukul);
+      g.children.forEach(c => { totalMenit += hitungMenitPukul(c.pukul); });
+      const durasiHtml = formatDurasiBadge(totalMenit);
       
       let parentAksi = '';
       if(isViewingBawahan) {
@@ -829,9 +1012,12 @@ function renderRowsUI() {
           parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})">✏️</button><button class="primary" onclick="addLanjutan(${g.index})">➕</button><button class="danger" onclick="hapusRow(${g.index})">🗑️</button></div>`;
       }
 
-      html += `<tr>
+      html += `<tr id="row-idx-${g.index}">
         <td rowspan="${rowspan}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
-        <td rowspan="${rowspan}" style="font-weight:bold; text-align:center;">${escapeHtml(formatTanggalLengkap(sanitizeText(g.parent.tanggal)))}</td>
+        <td rowspan="${rowspan}" style="font-weight:bold; text-align:center;">
+          <div>${escapeHtml(formatTanggalLengkap(sanitizeText(g.parent.tanggal)))}</div>
+          ${durasiHtml}
+        </td>
         <td>${escapeHtml(sanitizeText(g.parent.pukul))}</td>
         <td style="text-align:center;">${escapeHtml(sanitizeText(g.parent.uraian)).replace(/\n/g,'<br>')}</td>
         <td>${escapeHtml(sanitizeText(g.parent.jumlah))}</td>
@@ -848,7 +1034,7 @@ function renderRowsUI() {
              childAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${c.index})">✏️</button><button class="primary" onclick="addLanjutan(${c.index})">➕</button><button class="danger" onclick="hapusRow(${c.index})">🗑️</button></div>`;
          }
           
-         html += `<tr>
+         html += `<tr id="row-idx-${c.index}">
             <td>${escapeHtml(sanitizeText(c.pukul))}</td>
             <td style="text-align:center;">${escapeHtml(sanitizeText(c.uraian)).replace(/\n/g,'<br>')}</td>
             <td>${escapeHtml(sanitizeText(c.jumlah))}</td>
@@ -867,6 +1053,165 @@ function renderRowsUI() {
       }
       pgCtrl.innerHTML = pgHtml;
   } else { pgCtrl.innerHTML = ''; }
+}
+
+// LOMPAT KE TANGGAL HARI INI
+function lompatKeHariIni() {
+  const now = new Date();
+  const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const targetSubstr = `${now.getDate()} ${namaBulan[now.getMonth()]} ${now.getFullYear()}`.toLowerCase();
+
+  const allGroups = buildRowGroups();
+  const foundPos = allGroups.findIndex(g => formatTanggalLengkap(sanitizeText(g.parent.tanggal)).toLowerCase().includes(targetSubstr));
+
+  if (foundPos === -1) {
+    return showUiAlert(`Tanggal hari ini (${now.getDate()} ${namaBulan[now.getMonth()]} ${now.getFullYear()}) tidak ditemukan di tabel bulan ini.`);
+  }
+
+  document.getElementById('selFilterStatus').value = 'all';
+  const limitPerPage = parseInt(document.getElementById('selBaris').value);
+  currentPage = limitPerPage === 0 ? 1 : Math.floor(foundPos / limitPerPage) + 1;
+  renderRowsUI();
+
+  const targetRowId = `row-idx-${allGroups[foundPos].index}`;
+  const el = document.getElementById(targetRowId);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('row-highlight');
+    setTimeout(() => el.classList.remove('row-highlight'), 2200);
+  }
+}
+
+// PRESET JAM & SALIN KEGIATAN SEBELUMNYA
+function setPresetJam(idAwal, idAkhir, awal, akhir) {
+  document.getElementById(idAwal).value = awal;
+  document.getElementById(idAkhir).value = akhir;
+}
+
+function salinDariSebelumnya() {
+  const idxVal = document.getElementById('arrayIndex').value;
+  const startSearch = idxVal !== '' ? (Number(idxVal) - 1) : (rows.length - 1);
+  let src = null;
+  for (let i = startSearch; i >= 0; i--) {
+    if (rows[i] && (sanitizeText(rows[i].uraian) || sanitizeText(rows[i].pukul))) {
+      src = rows[i];
+      break;
+    }
+  }
+  if (!src) return showUiAlert("Belum ada kegiatan sebelumnya yang bisa disalin.");
+
+  if (src.pukul) {
+    const s = src.pukul.replace(' WIB','').split('-');
+    if (s[0]) document.getElementById('pukulAwal').value = s[0].trim();
+    if (s[1]) document.getElementById('pukulAkhir').value = s[1].trim();
+  }
+  document.getElementById('uraian').value = sanitizeText(src.uraian);
+  document.getElementById('jumlah').value = sanitizeText(src.jumlah);
+  document.getElementById('link').value = src.link || '';
+  document.getElementById('keterangan').value = sanitizeText(src.keterangan);
+  setMsg("Kegiatan sebelumnya berhasil disalin ke form.", "var(--success)");
+}
+
+// FITUR ISI BANYAK HARI SEKALIGUS
+function openBulkFillModal() {
+  if (targetSheetView) return showUiAlert("Anda hanya bisa mengisi LKH Anda sendiri.");
+  const groups = buildRowGroups();
+  if (!groups.length) return showUiAlert("Belum ada daftar tanggal. Silakan klik Generate Bulan terlebih dahulu.");
+
+  const listEl = document.getElementById('bulkDaysList');
+  let html = '';
+  groups.forEach((g, gIdx) => {
+    const filled = isGroupFilled(g);
+    const tglLabel = formatTanggalLengkap(sanitizeText(g.parent.tanggal)) || `Baris #${g.parent.nomor || gIdx + 1}`;
+    html += `
+      <label class="bulk-day-item ${filled ? 'filled' : ''}">
+        <input type="checkbox" class="chk-bulk-day" value="${g.index}" data-empty="${filled ? '0' : '1'}" onchange="updateBulkCount()">
+        <span><b>No.${escapeHtml(g.parent.nomor || '-')}</b> ${escapeHtml(tglLabel)} ${filled ? '✅' : ''}</span>
+      </label>
+    `;
+  });
+  listEl.innerHTML = html;
+  document.getElementById('bPukulAwal').value = '';
+  document.getElementById('bPukulAkhir').value = '';
+  document.getElementById('bJumlah').value = '';
+  document.getElementById('bLink').value = '';
+  document.getElementById('bKeterangan').value = '';
+  document.getElementById('bUraian').value = '';
+  document.getElementById('bulkMode').value = 'replace';
+  updateBulkCount();
+  document.getElementById('modalBulkFill').classList.add('show');
+}
+
+function updateBulkCount() {
+  const checked = document.querySelectorAll('.chk-bulk-day:checked').length;
+  document.getElementById('bulkSelectedCount').textContent = checked;
+}
+
+function selectBulkDays(mode) {
+  document.querySelectorAll('.chk-bulk-day').forEach(chk => {
+    if (mode === 'all') chk.checked = true;
+    else if (mode === 'none') chk.checked = false;
+    else if (mode === 'empty') chk.checked = (chk.dataset.empty === '1');
+  });
+  updateBulkCount();
+}
+
+function eksekusiBulkFill() {
+  const selectedIndexes = Array.from(document.querySelectorAll('.chk-bulk-day:checked'))
+    .map(el => parseInt(el.value, 10))
+    .sort((a, b) => b - a); // urut dari bawah ke atas agar splice tidak menggeser indeks atas
+
+  if (selectedIndexes.length === 0) {
+    return showUiAlert("Pilih minimal satu tanggal terlebih dahulu!");
+  }
+
+  const pAwal = document.getElementById('bPukulAwal').value;
+  const pAkhir = document.getElementById('bPukulAkhir').value;
+  const jamGabungan = (pAwal && pAkhir) ? `${pAwal} - ${pAkhir} WIB` : '';
+  const uraian = sanitizeText(document.getElementById('bUraian').value);
+  const jumlah = sanitizeText(document.getElementById('bJumlah').value);
+  const link = document.getElementById('bLink').value.trim();
+  const keterangan = sanitizeText(document.getElementById('bKeterangan').value);
+  const mode = document.getElementById('bulkMode').value;
+
+  if (!uraian && !jamGabungan) {
+    return showUiAlert("Isi minimal Pukul atau Uraian Kegiatan terlebih dahulu!");
+  }
+
+  closeModal('modalBulkFill');
+  setMsg(`Menyimpan ke ${selectedIndexes.length} hari terpilih...`, "var(--warning)");
+
+  selectedIndexes.forEach(parentIdx => {
+    if (!rows[parentIdx]) return;
+    if (mode === 'replace') {
+      if (jamGabungan) rows[parentIdx].pukul = jamGabungan;
+      if (uraian) rows[parentIdx].uraian = uraian;
+      if (jumlah) rows[parentIdx].jumlah = jumlah;
+      if (link) rows[parentIdx].link = link;
+      if (keterangan) rows[parentIdx].keterangan = keterangan;
+    } else {
+      // Cari posisi terakhir anak dari grup tanggal ini
+      let insertPos = parentIdx + 1;
+      while (insertPos < rows.length && !rows[insertPos].nomor && !rows[insertPos].tanggal) {
+        insertPos++;
+      }
+      rows.splice(insertPos, 0, {
+        nomor: '',
+        tanggal: '',
+        pukul: jamGabungan,
+        uraian: uraian,
+        jumlah: jumlah,
+        link: link,
+        keterangan: keterangan
+      });
+    }
+  });
+
+  recalculateNumbers();
+  callApi('syncRows', { rows }).then(() => {
+    loadData();
+    showUiAlert(`Kegiatan berhasil diterapkan ke ${selectedIndexes.length} hari terpilih.`, "Berhasil");
+  }).catch(e => showUiAlert("Gagal menyimpan: " + e, "Error"));
 }
 
 function toggleAllCopyCols(status) {
@@ -1053,13 +1398,13 @@ function saveSettings() {
   
   if(p.username) cred.loginId = p.username; 
   if(p.password) cred.password = p.password;
+  saveSession();
   
   callApi('saveProfile', { profile: p, ttdBase64: ttdB64, ttdAtasanBase64: ttdAtasanB64 })
     .then(() => { loadData(); showUiAlert("Pengaturan profil berhasil disimpan.", "Berhasil"); })
     .catch(e => showUiAlert("Gagal menyimpan pengaturan: " + e, "Error"));
 }
 
-// GENERATE BULAN
 function generateBulan() {
   showUiConfirm("Buat baris tanggal otomatis untuk bulan ini?\n\nSeluruh isian lama di database akan dihapus bersih agar nomor urut kembali dimulai dari 1, dan hari libur nasional (Senin-Jumat) akan otomatis dimasukkan ke Uraian Kegiatan.", () => {
     const bulanStr = profile.bulanLaporan || 'Oktober 2026';
@@ -1103,7 +1448,6 @@ function generateBulan() {
   }, "Generate Tanggal Bulanan");
 }
 
-// HANYA TOMBOL BARIS BARU YANG BISA MEMILIH / MENGUBAH TANGGAL
 function openAdd() { 
   document.getElementById('modalTitle').textContent = 'Tambah Baris Baru';
   document.getElementById('arrayIndex').value = '';
@@ -1130,7 +1474,6 @@ function openAdd() {
   document.getElementById('modalForm').classList.add('show'); 
 }
 
-// SAAT EDIT (TOMBOL PENSIL), TANGGAL DIKUNCI (TIDAK BISA DIUBAH)
 function openEdit(index) { 
   const r = rows[index];
   document.getElementById('modalTitle').textContent = 'Isi Kegiatan';
@@ -1212,7 +1555,9 @@ function hapusRow(index) {
   }, "Hapus Baris");
 }
 
-// MEMBANGUN TAMPILAN PREVIEW LKH HTML YANG BERSIH & IDENTIK DENGAN CETAKAN PDF
+// =========================================================================
+// BAGIAN PREVIEW & PRINT PDF (TIDAK DISENTUH / TETAP SESUAI VERSI SEMPURNA)
+// =========================================================================
 function buildLkhPreviewHtml() {
   let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
   if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
@@ -1333,7 +1678,6 @@ function buildLkhPreviewHtml() {
   `;
 }
 
-// MEMBUAT DOKUMEN PDF DENGAN DETEKSI FORMAT GAMBAR OTOMATIS & SANITASI TEKS
 function buildJsPdfDocument() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF('p', 'mm', 'a4');
@@ -1563,7 +1907,6 @@ function bagikanKeWhatsApp() {
   window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank', 'noopener,noreferrer');
 }
 
-// CEK OTOMATIS SAAT HALAMAN DIBUKA VIA SUB-LINK NAMA (/nama-pegawai) ATAU ?preview_lkh=...
 async function checkPublicPreviewMode() {
   const params = new URLSearchParams(window.location.search);
   const pubSheetParam = params.get('preview_lkh');
@@ -1574,7 +1917,10 @@ async function checkPublicPreviewMode() {
   const subLinkSlug = (!ignoredPaths.includes(cleanPath.toLowerCase()) && !cleanPath.includes('.')) ? cleanPath : '';
 
   const targetIdentifier = pubSheetParam || subLinkSlug;
-  if (!targetIdentifier) return;
+  if (!targetIdentifier) {
+    tryAutoLogin();
+    return;
+  }
 
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('mainScreen').style.display = 'none';
