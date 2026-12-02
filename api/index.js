@@ -2,15 +2,6 @@ import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
 
-function makeSlug(text) {
-  return String(text || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-}
-
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -24,100 +15,31 @@ export default async function handler(req, res) {
     const aktorLogin = payload.aktorLogin || loginId;
     const targetSheet = payload.targetSheet || aktorLogin;
 
-    // 1. LOGIN KETAT (CASE-INSENSITIVE, TIDAK MEMBUAT AKUN BARU OTOMATIS)
     if (action === 'login') {
-      const cleanId = String(loginId || '').trim().toLowerCase();
-      const cleanPass = String(password || '');
-
-      if (!cleanId || !cleanPass) {
-        return res.json({ error: "Username / ID Pengguna dan Kode Akses wajib diisi." });
-      }
-
-      const { data: allUsers, error: fetchErr } = await supabase.from('users').select('*');
-      if (fetchErr) return res.json({ error: "Gagal mengakses database pengguna." });
-
-      const user = (allUsers || []).find(u =>
-        String(u.username || '').trim().toLowerCase() === cleanId ||
-        String(u.sheet_name || '').trim().toLowerCase() === cleanId
-      );
+      let { data: user } = await supabase.from('users')
+        .select('*').or(`sheet_name.eq.${loginId},username.eq.${loginId}`).eq('password', password).single();
 
       if (!user) {
-        return res.json({ error: "Akun tidak ditemukan. Silakan periksa username atau pilih tab 'Daftar Akun' untuk membuat akun baru." });
+        let autoRole = (String(loginId).toLowerCase() === 'superadmin') ? 'Super Admin' : 'User';
+        const { data: newUser, error: insertErr } = await supabase.from('users').insert([{
+          sheet_name: loginId, username: loginId, nama: loginId, password: password, role: autoRole, jabatan: '' 
+        }]).select().single();
+        if (insertErr) return res.json({ error: "ID Pengguna tidak ditemukan atau Kode Akses salah." });
+        user = newUser;
       }
-
-      if (String(user.password || '') !== cleanPass) {
-        return res.json({ error: "Kode Akses / Password salah! Silakan coba lagi." });
-      }
-
       return res.json({ ok: true, message: "Login berhasil", sheetName: user.sheet_name });
     }
 
-    // 2. PENDAFTARAN AKUN MUDAH TANPA VERIFIKASI (CEGAH DUPLIKAT HURUF BESAR/KECIL)
-    if (action === 'register') {
-      const cleanNama = String(payload.nama || '').trim();
-      const cleanUsername = String(payload.username || '').trim();
-      const cleanPass = String(payload.password || '');
-
-      if (!cleanNama || !cleanUsername || !cleanPass) {
-        return res.json({ error: "Nama Lengkap, Username, dan Kode Akses wajib diisi." });
-      }
-
-      if (/\s/.test(cleanUsername)) {
-        return res.json({ error: "Username tidak boleh mengandung spasi. Gunakan huruf/angka saja (contoh: fredy)." });
-      }
-
-      const usernameLower = cleanUsername.toLowerCase();
-      const { data: allUsers, error: fetchErr } = await supabase.from('users').select('sheet_name, username');
-      if (fetchErr) return res.json({ error: "Gagal memeriksa ketersediaan username." });
-
-      const isTaken = (allUsers || []).some(u =>
-        String(u.username || '').trim().toLowerCase() === usernameLower ||
-        String(u.sheet_name || '').trim().toLowerCase() === usernameLower
-      );
-
-      if (isTaken) {
-        return res.json({ error: `Username "${cleanUsername}" sudah terdaftar (tidak membedakan huruf besar/kecil). Silakan gunakan username lain atau langsung Masuk.` });
-      }
-
-      const autoRole = (usernameLower === 'superadmin') ? 'Super Admin' : 'User';
-      const { data: newUser, error: insertErr } = await supabase.from('users').insert([{
-        sheet_name: usernameLower,
-        username: usernameLower,
-        nama: cleanNama,
-        password: cleanPass,
-        role: autoRole,
-        jabatan: ''
-      }]).select().single();
-
-      if (insertErr) {
-        return res.json({ error: "Gagal mendaftarkan akun: " + insertErr.message });
-      }
-
-      return res.json({ ok: true, message: "Pendaftaran berhasil!", sheetName: newUser.sheet_name, username: newUser.username });
-    }
-
-    // 3. AMBIL DATA LKH PUBLIK VIA SUB-LINK NAMA (ATAU PARAMETER LAMA)
+    // FITUR BARU: Mengambil data LKH Publik Tanpa Login (Hanya jika diizinkan)
     if (action === 'getPublicLkh') {
-      const { slug, sheet, token } = payload;
-      if (!slug && !sheet) return res.json({ error: "Link preview tidak valid." });
+      const { sheet, token } = payload;
+      if (!sheet) return res.json({ error: "Parameter link tidak valid." });
 
-      const { data: allUsers } = await supabase.from('users').select('*');
-      let user = null;
+      const { data: user } = await supabase.from('users').select('*').eq('sheet_name', sheet).single();
+      if (!user) return res.json({ error: "Data LKH tidak ditemukan." });
 
-      if (sheet) {
-        user = (allUsers || []).find(u => String(u.sheet_name || '').toLowerCase() === String(sheet).toLowerCase());
-      } else if (slug) {
-        const targetSlug = makeSlug(decodeURIComponent(slug));
-        user = (allUsers || []).find(u =>
-          makeSlug(u.nama) === targetSlug ||
-          makeSlug(u.username) === targetSlug ||
-          makeSlug(u.sheet_name) === targetSlug
-        );
-      }
-
-      if (!user) return res.json({ error: "Data LKH dengan nama/link tersebut tidak ditemukan." });
-
-      const expectedToken = Buffer.from(`PUBLIC_OK_${user.sheet_name}`).toString('base64').replace(/=/g, '');
+      // Cek apakah akses publik diizinkan melalui kolom is_public atau token persetujuan
+      const expectedToken = Buffer.from(`PUBLIC_OK_${sheet}`).toString('base64').replace(/=/g, '');
       const isAllowed = (user.is_public === true) || (user.is_public === undefined && token === expectedToken);
 
       if (!isAllowed) {
@@ -126,13 +48,12 @@ export default async function handler(req, res) {
 
       const { data: dbRows } = await supabase.from('lhk_data')
         .select('*')
-        .eq('sheet_name', user.sheet_name)
+        .eq('sheet_name', sheet)
         .order('sort_order', { ascending: true });
 
       const profile = {
-        sheetName: user.sheet_name,
         nama: user?.nama || '', nip: user?.nip || '', jabatan: user?.jabatan || '', unitKerja: user?.unit_kerja || '',
-        bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || user.sheet_name,
+        bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || sheet,
         atasanTitle: user?.atasan_title || '', atasanName: user?.atasan_name || '', atasanNip: user?.atasan_nip || '',
         ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || ''
       };
@@ -140,11 +61,12 @@ export default async function handler(req, res) {
       return res.json({ ok: true, profile, rows: dbRows || [] });
     }
 
-    // 4. UBAH STATUS PERSETUJUAN AKSES LINK PUBLIK
+    // FITUR BARU: Mengubah status persetujuan akses link publik
     if (action === 'setPublicShare') {
       const { isPublic } = payload;
       const token = Buffer.from(`PUBLIC_OK_${targetSheet}`).toString('base64').replace(/=/g, '');
       const { error } = await supabase.from('users').update({ is_public: Boolean(isPublic) }).eq('sheet_name', targetSheet);
+      // Jika kolom is_public belum dibuat di DB, tetap kembalikan token agar link tetap berfungsi
       return res.json({ ok: true, isPublic: Boolean(isPublic), token, dbWarning: error ? error.message : null });
     }
 
@@ -239,21 +161,10 @@ export default async function handler(req, res) {
         unitKerjaBaru = unitKerjaBaru.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
       }
 
-      const newUsernameClean = String(profile.username || targetSheet).trim().toLowerCase();
-      const { data: existingUsers } = await supabase.from('users').select('sheet_name, username');
-      const usernameConflict = (existingUsers || []).some(u =>
-        u.sheet_name !== targetSheet &&
-        (String(u.username || '').trim().toLowerCase() === newUsernameClean ||
-         String(u.sheet_name || '').trim().toLowerCase() === newUsernameClean)
-      );
-      if (usernameConflict) {
-        return res.json({ error: `Username "${newUsernameClean}" sudah dipakai oleh pegawai lain.` });
-      }
-
       let updateData = {
         nama: profile.nama, nip: profile.nip, jabatan: profile.jabatan,
         atasan_title: profile.atasanTitle, atasan_name: profile.atasanName,
-        atasan_nip: profile.atasanNip, username: newUsernameClean, 
+        atasan_nip: profile.atasanNip, username: profile.username || targetSheet, 
         unit_kerja: unitKerjaBaru, bulan_laporan: profile.bulanLaporan
       };
       
@@ -264,7 +175,8 @@ export default async function handler(req, res) {
       const { data: currUser } = await supabase.from('users').select('role').eq('sheet_name', targetSheet).single();
       if (currUser && currUser.role !== 'Super Admin') {
         const j = String(profile.jabatan || '').toLowerCase();
-        if (newUsernameClean === 'superadmin') updateData.role = 'Super Admin';
+        const un = String(profile.username || '').toLowerCase();
+        if (un === 'superadmin') updateData.role = 'Super Admin';
         else updateData.role = (j.includes('sekretaris') || j.includes('kasubbag')) ? 'Admin' : 'User';
       }
 
