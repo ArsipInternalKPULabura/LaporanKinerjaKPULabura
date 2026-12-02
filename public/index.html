@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Portal Laporan Kinerja</title>
   <meta name="theme-color" content="#121212">
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='50' font-family='sans-serif' font-weight='bold' fill='white'>LKH</text></svg>">
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -69,7 +69,7 @@
     #mainScreen { display: none; }
     #publicPreviewScreen { display: none; min-height: 100vh; padding: 20px 12px; background: #121212; }
 
-    /* GAYA KERTAS PREVIEW LKH (BEBAS KARAKTER ACAK BASE64 & IDENTIK DENGAN PDF) */
+    /* GAYA KERTAS PREVIEW LKH */
     .preview-scroll-box { flex: 1; overflow: auto; background: #2b2b2b; border-radius: 12px; padding: 20px 10px; border: 1px solid #444; margin-bottom: 12px; }
     .lkh-paper { background: #ffffff; color: #000000; width: 100%; max-width: 820px; margin: 0 auto; padding: 28px 24px; border-radius: 6px; box-shadow: 0 8px 28px rgba(0,0,0,0.5); font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.4; overflow-x: auto; }
     .lkh-paper-header { text-align: center; font-weight: bold; font-size: 14px; line-height: 1.35; margin-bottom: 18px; color: #000; }
@@ -115,7 +115,7 @@
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="primary" onclick="eksekusiUnduhPdf()">⬇️ Unduh PDF</button>
-        <button class="secondary" onclick="window.location.href = window.location.pathname">🔒 Masuk Aplikasi</button>
+        <button class="secondary" onclick="window.location.href = '/'">🔒 Masuk Aplikasi</button>
       </div>
     </div>
     <div id="publicPreviewContainer" class="preview-scroll-box" style="max-height: none; min-height: 75vh;">
@@ -124,16 +124,23 @@
   </div>
 </div>
 
+<!-- LAYAR LOGIN & DAFTAR AKUN -->
 <div id="loginScreen">
   <div class="login-header">
     <h2>REKAP LAPORAN KINERJA<br>KOMISI PEMILIHAN UMUM<br>KABUPATEN LABUHANBATU UTARA</h2>
   </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:20px;">
+    <button type="button" id="tabBtnLogin" class="primary" style="flex:1; padding:10px;" onclick="switchAuthTab('login')">🔒 Masuk</button>
+    <button type="button" id="tabBtnRegister" class="secondary" style="flex:1; padding:10px;" onclick="switchAuthTab('register')">📝 Daftar Akun</button>
+  </div>
   
-  <form onsubmit="event.preventDefault(); doLogin();">
+  <!-- FORM LOGIN -->
+  <form id="formLogin" onsubmit="event.preventDefault(); doLogin();">
     <div class="grid">
       <div class="field full">
-        <label for="lSheet">ID Pengguna / Nama</label>
-        <input id="lSheet" name="username" autocomplete="username" placeholder="Contoh: Fredy" required>
+        <label for="lSheet">Username</label>
+        <input id="lSheet" name="username" autocomplete="username" placeholder="Contoh: fredy" required>
       </div>
       <div class="field full">
         <label for="lPass">Kode Akses Aplikasi</label>
@@ -142,10 +149,29 @@
     </div>
     <button type="submit" class="primary" style="width:100%;margin-top:20px;padding:14px">🔒 MASUK PORTAL</button>
   </form>
+
+  <!-- FORM DAFTAR AKUN MUDAH TANPA VERIFIKASI -->
+  <form id="formRegister" style="display:none;" onsubmit="event.preventDefault(); doRegister();">
+    <div class="grid">
+      <div class="field full">
+        <label for="rNama">Nama Lengkap</label>
+        <input id="rNama" placeholder="Contoh: Fredy Irawan" required>
+      </div>
+      <div class="field full">
+        <label for="rUser">Username (Tanpa Spasi)</label>
+        <input id="rUser" placeholder="Contoh: fredy" required>
+      </div>
+      <div class="field full">
+        <label for="rPass">Buat Kode Akses (Password)</label>
+        <input type="password" id="rPass" placeholder="Buat kode akses" required>
+      </div>
+    </div>
+    <button type="submit" class="success" style="width:100%;margin-top:20px;padding:14px">✅ DAFTAR & LANGSUNG MASUK</button>
+  </form>
   
   <div class="login-notes">
     <b>Panduan Pengguna:</b><br>
-    Masukkan Nama Lengkap, lalu buat Username dan Password awal sesuai keinginan. Anda dapat mengubahnya kapan saja melalui menu Pengaturan Profil.
+    Jika belum memiliki akun, klik tab <b>Daftar Akun</b> di atas (langsung aktif tanpa verifikasi). Username tidak membedakan huruf besar/kecil.
   </div>
 </div>
 
@@ -237,7 +263,9 @@
   <div class="grid">
     <div class="field"><label>Nomor (Otomatis)</label><input id="nomor" type="number" readonly style="background:#2a2a2a; color:#888;"></div>
     <div class="field" id="tglField"><label>Hari / Tanggal</label>
-      <input type="date" id="tanggalRaw" onchange="formatTanggalIndo()"><input type="hidden" id="tanggalStr">
+      <input type="date" id="tanggalRaw" onchange="formatTanggalIndo()">
+      <input type="text" id="tanggalReadonly" readonly style="display:none; background:#2a2a2a; color:#888;">
+      <input type="hidden" id="tanggalStr">
     </div>
     <div class="field full" id="waktuContainer"><label>Pukul Kegiatan</label>
       <div style="display:flex; gap:10px; align-items:center;">
@@ -334,7 +362,6 @@
         <button class="danger" onclick="closeModal('modalPdf')">✖ Tutup</button>
       </div>
     </div>
-    <!-- Tampilan Preview Kertas LKH langsung di Aplikasi (Bebas Teks Random Base64) -->
     <div id="lkhPreviewContainer" class="preview-scroll-box"></div>
     <div style="display:flex; gap:10px; margin-top:4px; flex-wrap:wrap;">
       <button class="secondary" style="flex:1; padding:14px;" onclick="eksekusiUnduhPdf()">⬇️ UNDUH PDF LOKAL</button>
@@ -420,7 +447,7 @@
 </div>
 
 <script>
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW failed:', err)); }
 
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
 let pdfDocInstance = null, targetSheetView = null; 
@@ -429,12 +456,10 @@ let currentPage = 1;
 let copySourceRowIdx = null;
 let cachedMyRowsForCopy = [];
 
-// PEMBERSIH TEKS ACAK / BASE64 BOCOR PADA KOLOM TEKS
 function sanitizeText(val) {
   if (!val) return '';
   let s = String(val).trim();
   if (s.startsWith('data:image')) return '';
-  // Hapus potongan string base64 acak tanpa spasi (seperti 757h0OAsAAAAAAAAAAAAA)
   s = s.replace(/\b[A-Za-z0-9+/=]{18,}\b/g, (match) => {
     if (/^https?:\/\//i.test(match)) return match;
     if (/A{5,}|[0-9].*[A-Z].*[a-z]/.test(match)) return '';
@@ -451,9 +476,7 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-// DAFTAR HARI LIBUR NASIONAL & CUTI BERSAMA RESMI (SKB 3 MENTERI 2025 - 2027)
 const HARI_LIBUR_NASIONAL = {
-  // 2025
   "2025-01-01": "Tahun Baru 2025 Masehi",
   "2025-01-27": "Isra Mikraj Nabi Muhammad SAW",
   "2025-01-28": "Cuti Bersama Tahun Baru Imlek 2576 Kongzili",
@@ -478,8 +501,6 @@ const HARI_LIBUR_NASIONAL = {
   "2025-09-05": "Maulid Nabi Muhammad SAW",
   "2025-12-25": "Kelahiran Yesus Kristus (Hari Natal)",
   "2025-12-26": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)",
-
-  // 2026
   "2026-01-01": "Tahun Baru 2026 Masehi",
   "2026-01-16": "Isra Mikraj Nabi Muhammad SAW",
   "2026-02-16": "Cuti Bersama Tahun Baru Imlek 2577 Kongzili",
@@ -501,8 +522,6 @@ const HARI_LIBUR_NASIONAL = {
   "2026-08-25": "Maulid Nabi Muhammad SAW",
   "2026-12-24": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)",
   "2026-12-25": "Kelahiran Yesus Kristus (Hari Natal)",
-
-  // 2027
   "2027-01-01": "Tahun Baru 2027 Masehi",
   "2027-01-05": "Isra Mikraj Nabi Muhammad SAW",
   "2027-02-05": "Cuti Bersama Tahun Baru Imlek 2578 Kongzili",
@@ -594,16 +613,46 @@ async function callApi(action, payload={}) {
   if (data.error) throw new Error(data.error); return data;
 }
 
+function switchAuthTab(mode) {
+  const isLogin = mode === 'login';
+  document.getElementById('formLogin').style.display = isLogin ? 'block' : 'none';
+  document.getElementById('formRegister').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('tabBtnLogin').className = isLogin ? 'primary' : 'secondary';
+  document.getElementById('tabBtnRegister').className = isLogin ? 'secondary' : 'success';
+}
+
 function doLogin() {
   cred.loginId = document.getElementById('lSheet').value.trim(); 
   cred.password = document.getElementById('lPass').value;
-  if(!cred.loginId || !cred.password) return showUiAlert("ID Pengguna dan Kode Akses wajib diisi!", "Login Gagal");
+  if(!cred.loginId || !cred.password) return showUiAlert("Username dan Kode Akses wajib diisi!", "Login Gagal");
   callApi('login').then((res) => {
     cred.sheetName = res.sheetName; 
     document.getElementById('loginScreen').style.display = 'none'; 
     document.getElementById('mainScreen').style.display = 'block'; 
     loadData();
   }).catch(e => { showUiAlert(e.message || String(e), "Login Gagal"); });
+}
+
+function doRegister() {
+  const nama = document.getElementById('rNama').value.trim();
+  const username = document.getElementById('rUser').value.trim().toLowerCase().replace(/\s+/g, '');
+  const password = document.getElementById('rPass').value;
+
+  if (!nama || !username || !password) {
+    return showUiAlert("Nama Lengkap, Username, dan Kode Akses wajib diisi!", "Daftar Gagal");
+  }
+
+  callApi('register', { nama, username, password }).then((res) => {
+    cred.loginId = username;
+    cred.password = password;
+    cred.sheetName = res.sheetName;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainScreen').style.display = 'block';
+    loadData();
+    showUiAlert("Akun berhasil dibuat! Anda sekarang sudah masuk ke portal.", "Pendaftaran Berhasil");
+  }).catch(e => {
+    showUiAlert(e.message || String(e), "Daftar Gagal");
+  });
 }
 
 function doLogout() {
@@ -984,7 +1033,6 @@ function saveSettings() {
     .catch(e => showUiAlert("Gagal menyimpan pengaturan: " + e, "Error"));
 }
 
-// GENERATE BULAN
 function generateBulan() {
   showUiConfirm("Buat baris tanggal otomatis untuk bulan ini?\n\nSeluruh isian lama di database akan dihapus bersih agar nomor urut kembali dimulai dari 1, dan hari libur nasional (Senin-Jumat) akan otomatis dimasukkan ke Uraian Kegiatan.", () => {
     const bulanStr = profile.bulanLaporan || 'Oktober 2026';
@@ -1029,48 +1077,87 @@ function generateBulan() {
 }
 
 function openAdd() { 
-  document.getElementById('modalTitle').textContent = 'Tambah Baris Baru'; document.getElementById('arrayIndex').value = ''; document.getElementById('insertAfter').value='';
+  document.getElementById('modalTitle').textContent = 'Tambah Baris Baru';
+  document.getElementById('arrayIndex').value = '';
+  document.getElementById('insertAfter').value = '';
   let maxNum = 0; rows.forEach(r => { if(r.nomor && !isNaN(r.nomor)) maxNum = Math.max(maxNum, Number(r.nomor)); });
   document.getElementById('nomor').value = maxNum + 1; 
+
+  document.getElementById('tglField').style.display = 'flex';
   document.getElementById('tanggalRaw').style.display = 'block';
-  document.getElementById('tanggalRaw').readOnly = false; 
+  document.getElementById('tanggalRaw').disabled = false;
   document.getElementById('tanggalRaw').value = '';
-  document.getElementById('tanggalStr').value=''; document.getElementById('uraian').value=''; document.getElementById('pukulAwal').value=''; document.getElementById('pukulAkhir').value=''; document.getElementById('jumlah').value=''; document.getElementById('link').value=''; document.getElementById('keterangan').value=''; 
-  document.getElementById('waktuContainer').style.display = 'flex'; document.getElementById('modalForm').classList.add('show'); 
+  document.getElementById('tanggalReadonly').style.display = 'none';
+  document.getElementById('tanggalStr').value = '';
+
+  document.getElementById('uraian').value=''; document.getElementById('pukulAwal').value=''; document.getElementById('pukulAkhir').value=''; document.getElementById('jumlah').value=''; document.getElementById('link').value=''; document.getElementById('keterangan').value=''; 
+  document.getElementById('waktuContainer').style.display = 'flex';
+  document.getElementById('modalForm').classList.add('show'); 
 }
 
 function openEdit(index) { 
-  const r = rows[index]; document.getElementById('modalTitle').textContent = 'Isi Kegiatan'; document.getElementById('arrayIndex').value = index; document.getElementById('insertAfter').value='';
-  document.getElementById('nomor').value = r.nomor; document.getElementById('tanggalStr').value = formatTanggalLengkap(r.tanggal); 
-  if(!r.nomor) document.getElementById('tanggalRaw').style.display = 'none'; else document.getElementById('tanggalRaw').style.display = 'block'; 
+  const r = rows[index];
+  document.getElementById('modalTitle').textContent = 'Isi Kegiatan';
+  document.getElementById('arrayIndex').value = index;
+  document.getElementById('insertAfter').value = '';
+  document.getElementById('nomor').value = r.nomor;
+  const tglFormatted = formatTanggalLengkap(r.tanggal);
+  document.getElementById('tanggalStr').value = tglFormatted;
+
+  document.getElementById('tanggalRaw').style.display = 'none';
+  document.getElementById('tanggalRaw').disabled = true;
+  if (!r.nomor && !r.tanggal) {
+    document.getElementById('tglField').style.display = 'none';
+  } else {
+    document.getElementById('tglField').style.display = 'flex';
+    document.getElementById('tanggalReadonly').style.display = 'block';
+    document.getElementById('tanggalReadonly').value = tglFormatted;
+  }
   
-  document.getElementById('waktuContainer').style.display = 'flex'; document.getElementById('pukulAwal').value=''; document.getElementById('pukulAkhir').value='';
+  document.getElementById('waktuContainer').style.display = 'flex';
+  document.getElementById('pukulAwal').value=''; document.getElementById('pukulAkhir').value='';
   if(r.pukul) { const s = r.pukul.replace(' WIB','').split('-'); if(s[0]) document.getElementById('pukulAwal').value = s[0].trim(); if(s[1]) document.getElementById('pukulAkhir').value = s[1].trim(); }
-  document.getElementById('uraian').value = sanitizeText(r.uraian); document.getElementById('jumlah').value = sanitizeText(r.jumlah); document.getElementById('link').value = r.link; document.getElementById('keterangan').value = sanitizeText(r.keterangan);
+  document.getElementById('uraian').value = sanitizeText(r.uraian);
+  document.getElementById('jumlah').value = sanitizeText(r.jumlah);
+  document.getElementById('link').value = r.link;
+  document.getElementById('keterangan').value = sanitizeText(r.keterangan);
   document.getElementById('modalForm').classList.add('show'); 
 }
 
 function addLanjutan(index) {
-  document.getElementById('modalTitle').textContent = 'Tambah Lanjutan'; document.getElementById('arrayIndex').value = ''; document.getElementById('insertAfter').value = index; 
-  document.getElementById('nomor').value=''; document.getElementById('tanggalStr').value=''; document.getElementById('tanggalRaw').style.display = 'none'; document.getElementById('waktuContainer').style.display = 'flex'; 
+  document.getElementById('modalTitle').textContent = 'Tambah Lanjutan';
+  document.getElementById('arrayIndex').value = '';
+  document.getElementById('insertAfter').value = index; 
+  document.getElementById('nomor').value = '';
+  document.getElementById('tanggalStr').value = '';
+  document.getElementById('tglField').style.display = 'none';
+  document.getElementById('tanggalRaw').style.display = 'none';
+  document.getElementById('tanggalReadonly').style.display = 'none';
+  document.getElementById('waktuContainer').style.display = 'flex'; 
   document.getElementById('uraian').value=''; document.getElementById('pukulAwal').value=''; document.getElementById('pukulAkhir').value=''; document.getElementById('jumlah').value=''; document.getElementById('link').value=''; document.getElementById('keterangan').value=''; 
   document.getElementById('modalForm').classList.add('show'); 
 }
   
 function saveRow() { 
   closeModal('modalForm'); setMsg("Menyimpan baris...", "white"); 
-  const index = document.getElementById('arrayIndex').value; const insertAfterVal = document.getElementById('insertAfter').value; 
-  let jamGabungan = ''; if(document.getElementById('pukulAwal').value && document.getElementById('pukulAkhir').value) jamGabungan = document.getElementById('pukulAwal').value + ' - ' + document.getElementById('pukulAkhir').value + ' WIB';
+  const index = document.getElementById('arrayIndex').value;
+  const insertAfterVal = document.getElementById('insertAfter').value; 
+  let jamGabungan = '';
+  if(document.getElementById('pukulAwal').value && document.getElementById('pukulAkhir').value) {
+    jamGabungan = document.getElementById('pukulAwal').value + ' - ' + document.getElementById('pukulAkhir').value + ' WIB';
+  }
   const newData = {
     nomor: sanitizeText(document.getElementById('nomor').value),
-    tanggal: sanitizeText(document.getElementById('tanggalStr').value),
+    tanggal: index !== '' ? rows[index].tanggal : sanitizeText(document.getElementById('tanggalStr').value),
     pukul: sanitizeText(jamGabungan),
     uraian: sanitizeText(document.getElementById('uraian').value),
     jumlah: sanitizeText(document.getElementById('jumlah').value),
     link: document.getElementById('link').value.trim(),
     keterangan: sanitizeText(document.getElementById('keterangan').value)
   };
-  if(index !== '') rows[index] = newData; else if(insertAfterVal !== '') rows.splice(Number(insertAfterVal) + 1, 0, newData); else rows.push(newData);
+  if(index !== '') rows[index] = newData;
+  else if(insertAfterVal !== '') rows.splice(Number(insertAfterVal) + 1, 0, newData);
+  else rows.push(newData);
   recalculateNumbers();
   callApi('syncRows', { rows }).then(loadData);
 }
@@ -1084,7 +1171,6 @@ function hapusRow(index) {
   }, "Hapus Baris");
 }
 
-// MEMBANGUN TAMPILAN PREVIEW LKH HTML YANG BERSIH & IDENTIK DENGAN CETAKAN PDF
 function buildLkhPreviewHtml() {
   let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
   if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
@@ -1205,7 +1291,6 @@ function buildLkhPreviewHtml() {
   `;
 }
 
-// MEMBUAT DOKUMEN PDF DENGAN DETEKSI FORMAT GAMBAR OTOMATIS & SANITASI TEKS
 function buildJsPdfDocument() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF('p', 'mm', 'a4');
@@ -1356,15 +1441,15 @@ function eksekusiSimpanKeDrive() {
   setTimeout(() => { bukaModalKonfirmasiGdrive(); }, 1500); 
 }
 
-// FITUR BAGIKAN LINK PREVIEW PUBLIK DENGAN PERSETUJUAN
 function getActiveSheetForShare() {
   return targetSheetView || profile.sheetName || cred.sheetName;
 }
 
 function generatePublicShareUrl() {
   const sheet = getActiveSheetForShare();
+  const slugNama = encodeURIComponent(sanitizeText(profile.username || sheet).toLowerCase().replace(/\s+/g, ''));
   const token = profile.shareToken || btoa(`PUBLIC_OK_${sheet}`).replace(/=/g, '');
-  return `${window.location.origin}${window.location.pathname}?preview_lkh=${encodeURIComponent(sheet)}&k=${encodeURIComponent(token)}`;
+  return `${window.location.origin}/lkh/${slugNama}?k=${encodeURIComponent(token)}`;
 }
 
 function updateShareModalUI(isPublic) {
@@ -1435,11 +1520,14 @@ function bagikanKeWhatsApp() {
   window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank', 'noopener,noreferrer');
 }
 
-// CEK OTOMATIS SAAT HALAMAN DIBUKA DENGAN PARAMETER ?preview_lkh=... (TANPA LOGIN)
 async function checkPublicPreviewMode() {
   const params = new URLSearchParams(window.location.search);
-  const pubSheet = params.get('preview_lkh');
+  let pubSheet = params.get('preview_lkh');
   const pubToken = params.get('k') || '';
+
+  if (!pubSheet && window.location.pathname.startsWith('/lkh/')) {
+    pubSheet = decodeURIComponent(window.location.pathname.replace(/^\/lkh\//, '').replace(/\/$/, ''));
+  }
   if (!pubSheet) return;
 
   document.getElementById('loginScreen').style.display = 'none';
