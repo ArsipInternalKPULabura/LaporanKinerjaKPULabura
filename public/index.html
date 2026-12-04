@@ -138,6 +138,8 @@
     .switch-toggle input:checked + .switch-slider { background-color: var(--success); }
     .switch-toggle input:checked + .switch-slider:before { transform: translateX(24px); }
 
+    .tgl-mobile { display: none; }
+
     /* ============================================================
        TAMPILAN KHUSUS MOBILE (HP) - MINIMALIS, RAPI & BEKU TANGGAL
        ============================================================ */
@@ -166,20 +168,25 @@
 
       .mobile-tap-hint { display: block; }
 
-      /* TABEL HP: HILANGKAN KOLOM AKSI, BEKUKAN KOLOM HARI/TANGGAL */
+      /* TABEL HP: HILANGKAN KOLOM AKSI, BEKUKAN KOLOM HARI/TANGGAL RINGKAS */
       #lhkTable { min-width: 680px; font-size: 12px; }
       #lhkTable th, #lhkTable td { padding: 9px 7px; }
 
       #lhkTable th.col-aksi, #lhkTable td.col-aksi { display: none !important; }
       #lhkTable th.col-no, #lhkTable td.col-no { position: static !important; left: auto !important; z-index: auto !important; }
 
+      .tgl-desktop { display: none; }
+      .tgl-mobile { display: block; font-size: 12px; line-height: 1.25; }
+      .durasi-badge { font-size: 9px; padding: 2px 4px; margin-top: 4px; }
+
       #lhkTable th.col-tgl, #lhkTable td.col-tgl {
         position: sticky;
         left: 0;
         z-index: 3;
         background: #1a1a1a;
-        min-width: 118px;
-        max-width: 128px;
+        min-width: 74px;
+        max-width: 84px;
+        padding: 8px 4px;
         box-shadow: 3px 0 8px rgba(0,0,0,0.45);
       }
       #lhkTable td.col-tgl { background: #1e1e1e; }
@@ -815,6 +822,13 @@ function formatTanggalLengkap(tglStr) {
   return `${namaHari[d.getDay()]}, ${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+function formatTanggalSingkatMobile(tglStr) {
+  const full = formatTanggalLengkap(tglStr);
+  if (!full) return '';
+  const match = full.match(/^([^,]+,\s*\d{1,2})\b/);
+  return match ? match[1] : full;
+}
+
 function hitungMenitPukul(pukulStr) {
   if (!pukulStr) return 0;
   const m = String(pukulStr).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
@@ -1154,10 +1168,14 @@ function renderRowsUI() {
           parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})">✏️</button><button class="primary" onclick="addLanjutan(${g.index})">➕</button><button class="danger" onclick="hapusRow(${g.index})">🗑️</button></div>`;
       }
 
+      const tglFull = formatTanggalLengkap(sanitizeText(g.parent.tanggal));
+      const tglShort = formatTanggalSingkatMobile(sanitizeText(g.parent.tanggal));
+
       html += `<tr id="row-idx-${g.index}" onclick="handleRowTap(event, ${g.index})">
         <td class="col-no" rowspan="${rowspan}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
         <td class="col-tgl" rowspan="${rowspan}" style="font-weight:bold; text-align:center;">
-          <div>${escapeHtml(formatTanggalLengkap(sanitizeText(g.parent.tanggal)))}</div>
+          <div class="tgl-desktop">${escapeHtml(tglFull)}</div>
+          <div class="tgl-mobile">${escapeHtml(tglShort)}</div>
           ${durasiHtml}
         </td>
         <td>${escapeHtml(sanitizeText(g.parent.pukul))}</td>
@@ -2132,3 +2150,4 @@ function setMsg(m, c="var(--success)") { const sm = document.getElementById('sta
 </script>
 </body>
 </html>
+```[cite: 13]
