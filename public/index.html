@@ -42,8 +42,10 @@
     
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-top: 16px; }
     .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px;}
+    .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .sub-toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; padding: 10px 14px; background: #181818; border-radius: 10px; border: 1px solid #333; }
-    .progress-badge { font-size: 12px; font-weight: bold; color: var(--success); background: rgba(3,218,198,0.12); border: 1px solid rgba(3,218,198,0.35); padding: 6px 12px; border-radius: 999px; }
+    .sub-toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .progress-badge { font-size: 12px; font-weight: bold; color: var(--success); background: rgba(3,218,198,0.12); border: 1px solid rgba(3,218,198,0.35); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 
     button { border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; font: inherit; transition: opacity .2s; }
     button:hover { opacity: .85; } 
@@ -57,17 +59,18 @@
     input, textarea, select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font: inherit; background: #2c2c2c; color: #fff; outline: none; }
     input:focus, textarea:focus, select:focus { border-color: var(--primary); }
     .status { font-size: 13px; color: var(--success); margin-top: 8px; font-weight: bold; }
+    .mobile-tap-hint { display: none; font-size: 11px; color: #9ca3af; margin-top: 4px; }
     
     .table-container { overflow-x: auto; max-width: 100vw; border-radius: 10px; margin-top: 10px; border: 1px solid #555; background: var(--table-bg); position: relative; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 900px; } 
     th, td { border-bottom: 1px solid #555; border-right: 1px solid #555; padding: 12px 10px; text-align: center; vertical-align: middle; } 
     th { background: #1a1a1a; color: #fff; font-weight: bold; border-top: 1px solid #555; }
     
-    /* STICKY KOLOM NO (KIRI) & AKSI (KANAN) */
-    #lhkTable th:nth-child(1), #lhkTable td:nth-child(1) { position: sticky; left: 0; z-index: 2; background: #1a1a1a; width: 45px; border-left: 1px solid #555;}
-    #lhkTable td:nth-child(1) { background: #1e1e1e; }
-    #lhkTable th:last-child, #lhkTable td:last-child { position: sticky; right: 0; z-index: 2; background: #1a1a1a; border-left: 1px solid #555; box-shadow: -3px 0 8px rgba(0,0,0,0.35); }
-    #lhkTable td:last-child { background: #1e1e1e; }
+    /* DESKTOP: STICKY KOLOM NO (KIRI) & AKSI (KANAN) */
+    #lhkTable th.col-no, #lhkTable td.col-no { position: sticky; left: 0; z-index: 2; background: #1a1a1a; width: 45px; border-left: 1px solid #555; }
+    #lhkTable td.col-no { background: #1e1e1e; }
+    #lhkTable th.col-aksi, #lhkTable td.col-aksi { position: sticky; right: 0; z-index: 2; background: #1a1a1a; border-left: 1px solid #555; box-shadow: -3px 0 8px rgba(0,0,0,0.35); }
+    #lhkTable td.col-aksi { background: #1e1e1e; }
 
     .row-highlight td { background: rgba(59, 130, 246, 0.22) !important; transition: background 0.4s ease; }
     .durasi-badge { display: inline-block; margin-top: 6px; padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: bold; }
@@ -85,6 +88,11 @@
     .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 8px; color: #9e9e9e; }
     #mainScreen { display: none; }
     #publicPreviewScreen { display: none; min-height: 100vh; padding: 20px 12px; background: #121212; }
+
+    /* TTD RESET BAR */
+    .ttd-control-row { display: flex; gap: 6px; align-items: center; }
+    .ttd-control-row input[type="file"] { flex: 1; padding: 8px; font-size: 12px; }
+    .btn-reset-ttd { padding: 8px 10px; font-size: 11px; white-space: nowrap; }
 
     /* TOMBOL PRESET CEPAT */
     .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -129,6 +137,56 @@
     .switch-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .25s; border-radius: 50%; }
     .switch-toggle input:checked + .switch-slider { background-color: var(--success); }
     .switch-toggle input:checked + .switch-slider:before { transform: translateX(24px); }
+
+    /* ============================================================
+       TAMPILAN KHUSUS MOBILE (HP) - MINIMALIS, RAPI & BEKU TANGGAL
+       ============================================================ */
+    @media (max-width: 768px) {
+      .wrap { padding: 10px; }
+      .hero { padding: 16px 14px; border-radius: 14px; }
+      h1 { font-size: 20px; }
+      .meta { gap: 8px; margin-top: 12px; }
+      .meta .item { min-width: 130px; padding: 8px 10px; }
+      .meta b { font-size: 12px; }
+      .card { padding: 12px; border-radius: 14px; }
+      .grid { grid-template-columns: 1fr; gap: 10px; }
+
+      /* TOOLBAR MINIMALIS RAPI (TIDAK MENUMPUK KE BAWAH) */
+      .toolbar { gap: 6px; margin-bottom: 8px; flex-direction: column; align-items: stretch; }
+      #ownerToolbarBtns { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+      .toolbar-right { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+      .toolbar button { padding: 8px 6px; font-size: 11px; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      .sub-toolbar { padding: 8px; gap: 6px; margin-bottom: 6px; flex-direction: column; align-items: stretch; }
+      .sub-toolbar-left { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+      .sub-toolbar-right { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+      .progress-badge { font-size: 11px; padding: 5px 9px; }
+      .sub-toolbar button { padding: 6px 10px !important; font-size: 11px !important; }
+      .sub-toolbar select { width: 100% !important; padding: 7px 6px !important; font-size: 11px !important; }
+
+      .mobile-tap-hint { display: block; }
+
+      /* TABEL HP: HILANGKAN KOLOM AKSI, BEKUKAN KOLOM HARI/TANGGAL */
+      #lhkTable { min-width: 680px; font-size: 12px; }
+      #lhkTable th, #lhkTable td { padding: 9px 7px; }
+
+      #lhkTable th.col-aksi, #lhkTable td.col-aksi { display: none !important; }
+      #lhkTable th.col-no, #lhkTable td.col-no { position: static !important; left: auto !important; z-index: auto !important; }
+
+      #lhkTable th.col-tgl, #lhkTable td.col-tgl {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        background: #1a1a1a;
+        min-width: 118px;
+        max-width: 128px;
+        box-shadow: 3px 0 8px rgba(0,0,0,0.45);
+      }
+      #lhkTable td.col-tgl { background: #1e1e1e; }
+
+      #lhkTable tbody tr { cursor: pointer; }
+      #lhkTable tbody tr:active td { background: rgba(59, 130, 246, 0.18); }
+    }
   </style>
 </head>
 <body>
@@ -236,28 +294,28 @@
 
   <section class="card">
     <div class="toolbar">
-      <div id="ownerToolbarBtns" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div id="ownerToolbarBtns" class="toolbar-group">
           <button class="primary" onclick="generateBulan()">📅 Generate Bulan</button> 
           <button class="secondary" onclick="openAdd()">➕ Baris Baru</button>
-          <button class="info" onclick="openBulkFillModal()">📋 Isi Banyak Hari</button>
+          <button class="info" onclick="openBulkFillModal()">📋 Banyak Hari</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="toolbar-group toolbar-right">
         <button class="warning" onclick="openShareModal()">🔗 Bagikan Link</button>
-        <button class="success" onclick="previewPdf()">👁️ Preview & Unduh PDF</button>
+        <button class="success" onclick="previewPdf()">👁️ Preview & PDF</button>
       </div>
     </div>
 
     <!-- SUB-TOOLBAR: PROGRES, FILTER KOSONG, HARI INI, PAGINASI -->
     <div class="sub-toolbar">
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div class="sub-toolbar-group sub-toolbar-left">
         <span id="progressBadge" class="progress-badge">Terisi: 0 / 0 Hari</span>
         <button class="secondary" style="padding:7px 11px; font-size:12px;" onclick="lompatKeHariIni()">📍 Hari Ini</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div class="sub-toolbar-group sub-toolbar-right">
         <select id="selFilterStatus" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:8px 10px; font-size:12px; border-radius:8px;">
           <option value="all">Semua Hari</option>
-          <option value="empty">Hanya yang Kosong</option>
-          <option value="filled">Hanya yang Terisi</option>
+          <option value="empty">Hanya Kosong</option>
+          <option value="filled">Hanya Terisi</option>
         </select>
         <select id="selBaris" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:8px 10px; font-size:12px; border-radius:8px;">
             <option value="0">Tampilkan Semua</option>
@@ -271,18 +329,19 @@
     </div>
     
     <div class="status" id="statusMsg"></div>
+    <div class="mobile-tap-hint">💡 Ketuk baris kegiatan pada tabel untuk Edit, Tambah Lanjutan, atau Hapus.</div>
     <div class="table-container">
       <table id="lhkTable">
         <thead>
           <tr>
-            <th width="45">NO</th>
-            <th width="165">HARI / TANGGAL</th>
+            <th class="col-no" width="45">NO</th>
+            <th class="col-tgl" width="165">HARI / TANGGAL</th>
             <th width="105">PUKUL</th>
             <th>URAIAN KEGIATAN</th>
             <th width="120">JUMLAH REALISASI<br>BUKTI DUKUNG</th>
             <th width="80">LINK BUKTI DUKUNG</th>
             <th width="100">KETERANGAN</th>
-            <th width="135">AKSI</th>
+            <th class="col-aksi" width="135">AKSI</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -290,6 +349,15 @@
     </div>
     <div id="paginationCtrl" style="display:flex; justify-content:center; flex-wrap:wrap; gap:5px; margin-top:15px;"></div>
   </section>
+</div>
+
+<!-- MODAL AKSI MOBILE (MUNCUL SAAT BARIS DIKETUK DI HP) -->
+<div class="modal" id="modalMobileAction" style="z-index: 105;">
+  <div class="dialog" style="max-width: 360px; padding: 22px 18px; text-align: center;">
+    <h3 id="mobileActionTitle" style="margin: 0 0 6px; font-size: 16px; color: #fff;">Pilih Aksi Baris</h3>
+    <p id="mobileActionSub" style="margin: 0 0 18px; font-size: 12px; color: #aaa;"></p>
+    <div id="mobileActionBtns" style="display: flex; flex-direction: column; gap: 10px;"></div>
+  </div>
 </div>
 
 <!-- Modal Form Edit/Tambah -->
@@ -396,21 +464,28 @@
 <div class="modal" id="modalSettings"><div class="dialog">
   <h2 style="margin-top:0;">Pengaturan Profil LKH</h2>
   <div class="grid">
-    <div class="field full"><label>Bulan Laporan</label><select id="sBulan"></select></div>
+    <div class="field full">
+      <label>Bulan Laporan (Bisa Ketik / Pilih)</label>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input id="sBulan" list="listBulan" placeholder="Ketik bulan, misal: Desember 2026" style="flex:1;">
+        <button type="button" class="secondary" style="padding:11px 12px; font-size:12px; white-space:nowrap;" onclick="setBulanSekarang()">📅 Bulan Ini</button>
+      </div>
+      <datalist id="listBulan"></datalist>
+    </div>
     <div class="field"><label>Username (Singkat)</label><input id="sUsername"></div>
     <div class="field"><label>Ganti Kode Akses</label><input type="text" id="sPassword" placeholder="Abaikan jika tidak diganti"></div>
     <div class="field full" style="margin-top:10px;border-top:1px solid #444;padding-top:15px"><label style="color:#fff"><b>DATA PEGAWAI</b></label></div>
     <div class="field"><label>Nama Lengkap</label><input id="sNama"></div>
     <div class="field"><label>NIP Pegawai</label><input id="sNip"></div>
     <div class="field"><label>Jabatan</label><input id="sJabatan" placeholder="Contoh: Penata Kelola Sistem dan TI"></div>
-    <div class="field"><label>Unit Kerja</label>
-      <select id="sUnit">
-        <option value="">-- Pilih Unit Kerja --</option>
-        <option value="Subbagian Keuangan, Umum dan Logistik KPU Kab. Labuhanbatu Utara">Subbagian Keuangan, Umum dan Logistik KPU Kab. Labuhanbatu Utara</option>
-        <option value="Subbagian Teknis dan Parmas KPU Kab. Labuhanbatu Utara">Subbagian Teknis dan Parmas KPU Kab. Labuhanbatu Utara</option>
-        <option value="Subbagian Rendatin KPU Kab. Labuhanbatu Utara">Subbagian Rendatin KPU Kab. Labuhanbatu Utara</option>
-        <option value="Subbagian Hukum dan SDM KPU Kab. Labuhanbatu Utara">Subbagian Hukum dan SDM KPU Kab. Labuhanbatu Utara</option>
-      </select>
+    <div class="field"><label>Unit Kerja (Bisa Ketik / Pilih)</label>
+      <input id="sUnit" list="listUnitKerja" placeholder="Ketik atau pilih unit kerja...">
+      <datalist id="listUnitKerja">
+        <option value="Subbagian Keuangan, Umum dan Logistik KPU Kab. Labuhanbatu Utara">
+        <option value="Subbagian Teknis dan Parmas KPU Kab. Labuhanbatu Utara">
+        <option value="Subbagian Rendatin KPU Kab. Labuhanbatu Utara">
+        <option value="Subbagian Hukum dan SDM KPU Kab. Labuhanbatu Utara">
+      </datalist>
     </div>
     
     <div class="field full" style="margin-top:10px;border-top:1px solid #444;padding-top:15px">
@@ -421,8 +496,20 @@
     <div class="field"><label>Nama Atasan</label><input id="sAtasanName" readonly style="background:#2a2a2a; color:#888;"></div>
     <div class="field"><label>NIP Atasan</label><input id="sAtasanNip" readonly style="background:#2a2a2a; color:#888;"></div>
     
-    <div class="field"><label style="color:var(--primary)">TTD Atasan (Opsional) <small id="infoTtdAtasan"></small></label><input type="file" id="sTtdAtasanFile" accept="image/png, image/jpeg" style="padding:8px"></div>
-    <div class="field"><label style="color:var(--success)">TTD Anda (Opsional)</label><input type="file" id="sTtdFile" accept="image/png, image/jpeg" style="padding:8px"></div>
+    <div class="field full">
+      <label style="color:var(--primary)">TTD Atasan (Opsional) <small id="infoTtdAtasan"></small></label>
+      <div class="ttd-control-row">
+        <input type="file" id="sTtdAtasanFile" accept="image/png, image/jpeg">
+        <button type="button" class="danger btn-reset-ttd" onclick="resetTtdAtasan()">🗑️ Reset</button>
+      </div>
+    </div>
+    <div class="field full">
+      <label style="color:var(--success)">TTD Anda (Opsional) <small id="infoTtdAnda"></small></label>
+      <div class="ttd-control-row">
+        <input type="file" id="sTtdFile" accept="image/png, image/jpeg">
+        <button type="button" class="danger btn-reset-ttd" onclick="resetTtdAnda()">🗑️ Reset</button>
+      </div>
+    </div>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalSettings')">Batal</button><button class="primary" onclick="saveSettings()">💾 SIMPAN PENGATURAN</button></div>
 </div></div>
@@ -597,6 +684,12 @@ function makeNameSlug(name) {
     .replace(/^-+|-+$/g, '');
 }
 
+function getCurrentMonthYearIndo() {
+  const now = new Date();
+  const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  return `${bulan[now.getMonth()]} ${now.getFullYear()}`;
+}
+
 const HARI_LIBUR_NASIONAL = {
   "2025-01-01": "Tahun Baru 2025 Masehi",
   "2025-01-27": "Isra Mikraj Nabi Muhammad SAW",
@@ -722,7 +815,6 @@ function formatTanggalLengkap(tglStr) {
   return `${namaHari[d.getDay()]}, ${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-// HITUNG DURASI MENIT DARI STRING PUKUL (MISAL "08:00 - 12:00 WIB")
 function hitungMenitPukul(pukulStr) {
   if (!pukulStr) return 0;
   const m = String(pukulStr).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
@@ -743,11 +835,18 @@ function formatDurasiBadge(totalMenit) {
   return `<div class="durasi-badge durasi-kurang" title="Kurang dari 7 jam 30 menit">⏱️ ${label} ⚠️</div>`;
 }
 
-function initBulanDropdown() {
-  const sb = document.getElementById('sBulan'), n = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  let opt = ''; for(let y=2025; y<=2027; y++) for(let i=0; i<12; i++) opt += `<option value="${n[i]} ${y}">${n[i]} ${y}</option>`;
-  sb.innerHTML = opt;
-} initBulanDropdown();
+function initBulanDatalist() {
+  const dl = document.getElementById('listBulan');
+  const n = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  let opt = '';
+  for(let y=2025; y<=2028; y++) for(let i=0; i<12; i++) opt += `<option value="${n[i]} ${y}">`;
+  dl.innerHTML = opt;
+}
+initBulanDatalist();
+
+function setBulanSekarang() {
+  document.getElementById('sBulan').value = getCurrentMonthYearIndo();
+}
 
 async function callApi(action, payload={}) {
   payload.action = action; payload.loginId = cred.loginId; payload.password = cred.password;
@@ -849,7 +948,7 @@ function loadData() {
     let unitFix = sanitizeText(profile.unitKerja) || '-';
     if(unitFix.includes("Subbagian Keuangan Umum")) unitFix = unitFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
     document.getElementById('pUnit').textContent = unitFix;
-    document.getElementById('pBulan').textContent = sanitizeText(profile.bulanLaporan) || '-';
+    document.getElementById('pBulan').textContent = sanitizeText(profile.bulanLaporan) || getCurrentMonthYearIndo();
     
     updateUIGdriveHero(); 
     
@@ -857,7 +956,7 @@ function loadData() {
     if(!targetSheetView) { 
       cekAdminBawahan(); 
       document.getElementById('pModeTampilan').textContent = "Data Anda Sendiri"; 
-      if(ownerBtns) ownerBtns.style.display = 'flex';
+      if(ownerBtns) ownerBtns.style.display = '';
     } else { 
       document.getElementById('pModeTampilan').textContent = `Melihat LKH: ${sanitizeText(profile.nama || profile.username)}`; 
       if(ownerBtns) ownerBtns.style.display = 'none';
@@ -964,6 +1063,49 @@ function isGroupFilled(g) {
   return g.children.some(c => sanitizeText(c.uraian) || sanitizeText(c.pukul));
 }
 
+// MENANGANI KETUKAN BARIS DI MOBILE (MUNCULKAN PILIHAN AKSI)
+function handleRowTap(event, rowIndex) {
+  if (window.innerWidth > 768) return; // hanya aktif di mobile
+  if (event.target.closest('a') || event.target.closest('button')) return;
+
+  const r = rows[rowIndex];
+  if (!r) return;
+
+  let parentTgl = r.tanggal;
+  let parentNo = r.nomor;
+  if (!parentTgl && !parentNo) {
+    for (let i = rowIndex; i >= 0; i--) {
+      if (rows[i].tanggal || rows[i].nomor) {
+        parentTgl = rows[i].tanggal;
+        parentNo = rows[i].nomor;
+        break;
+      }
+    }
+  }
+
+  const labelTgl = formatTanggalLengkap(sanitizeText(parentTgl)) || `Baris #${parentNo || rowIndex + 1}`;
+  document.getElementById('mobileActionTitle').textContent = `No. ${parentNo || '-'} • ${labelTgl}`;
+  const previewUraian = sanitizeText(r.uraian) || '(Belum ada uraian kegiatan)';
+  document.getElementById('mobileActionSub').textContent = previewUraian.length > 80 ? previewUraian.slice(0, 80) + '...' : previewUraian;
+
+  const isViewingBawahan = (targetSheetView !== null);
+  const btnContainer = document.getElementById('mobileActionBtns');
+  if (isViewingBawahan) {
+    btnContainer.innerHTML = `
+      <button class="success" style="padding:12px;" onclick="closeModal('modalMobileAction'); openCopyModal(${rowIndex})">📥 Copy ke LKH Saya</button>
+      <button class="secondary" style="padding:11px;" onclick="closeModal('modalMobileAction')">Batal</button>
+    `;
+  } else {
+    btnContainer.innerHTML = `
+      <button class="primary" style="padding:12px;" onclick="closeModal('modalMobileAction'); openEdit(${rowIndex})">✏️ Edit Kegiatan</button>
+      <button class="info" style="padding:12px;" onclick="closeModal('modalMobileAction'); addLanjutan(${rowIndex})">➕ Tambah Lanjutan</button>
+      <button class="danger" style="padding:12px;" onclick="closeModal('modalMobileAction'); hapusRow(${rowIndex})">🗑️ Hapus Baris</button>
+      <button class="secondary" style="padding:11px;" onclick="closeModal('modalMobileAction')">Batal</button>
+    `;
+  }
+  document.getElementById('modalMobileAction').classList.add('show');
+}
+
 function renderRowsUI() {
   const tb = document.getElementById('tbody');
   const pgCtrl = document.getElementById('paginationCtrl');
@@ -1012,9 +1154,9 @@ function renderRowsUI() {
           parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})">✏️</button><button class="primary" onclick="addLanjutan(${g.index})">➕</button><button class="danger" onclick="hapusRow(${g.index})">🗑️</button></div>`;
       }
 
-      html += `<tr id="row-idx-${g.index}">
-        <td rowspan="${rowspan}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
-        <td rowspan="${rowspan}" style="font-weight:bold; text-align:center;">
+      html += `<tr id="row-idx-${g.index}" onclick="handleRowTap(event, ${g.index})">
+        <td class="col-no" rowspan="${rowspan}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
+        <td class="col-tgl" rowspan="${rowspan}" style="font-weight:bold; text-align:center;">
           <div>${escapeHtml(formatTanggalLengkap(sanitizeText(g.parent.tanggal)))}</div>
           ${durasiHtml}
         </td>
@@ -1023,7 +1165,7 @@ function renderRowsUI() {
         <td>${escapeHtml(sanitizeText(g.parent.jumlah))}</td>
         <td>${g.parent.link?'<a href="'+escapeHtml(g.parent.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
         <td>${escapeHtml(sanitizeText(g.parent.keterangan))}</td>
-        <td>${parentAksi}</td>
+        <td class="col-aksi">${parentAksi}</td>
       </tr>`;
       
       g.children.forEach(c => {
@@ -1034,13 +1176,13 @@ function renderRowsUI() {
              childAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${c.index})">✏️</button><button class="primary" onclick="addLanjutan(${c.index})">➕</button><button class="danger" onclick="hapusRow(${c.index})">🗑️</button></div>`;
          }
           
-         html += `<tr id="row-idx-${c.index}">
+         html += `<tr id="row-idx-${c.index}" onclick="handleRowTap(event, ${c.index})">
             <td>${escapeHtml(sanitizeText(c.pukul))}</td>
             <td style="text-align:center;">${escapeHtml(sanitizeText(c.uraian)).replace(/\n/g,'<br>')}</td>
             <td>${escapeHtml(sanitizeText(c.jumlah))}</td>
             <td>${c.link?'<a href="'+escapeHtml(c.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
             <td>${escapeHtml(sanitizeText(c.keterangan))}</td>
-            <td>${childAksi}</td>
+            <td class="col-aksi">${childAksi}</td>
          </tr>`;
       });
   });
@@ -1055,7 +1197,6 @@ function renderRowsUI() {
   } else { pgCtrl.innerHTML = ''; }
 }
 
-// LOMPAT KE TANGGAL HARI INI
 function lompatKeHariIni() {
   const now = new Date();
   const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1082,7 +1223,6 @@ function lompatKeHariIni() {
   }
 }
 
-// PRESET JAM & SALIN KEGIATAN SEBELUMNYA
 function setPresetJam(idAwal, idAkhir, awal, akhir) {
   document.getElementById(idAwal).value = awal;
   document.getElementById(idAkhir).value = akhir;
@@ -1112,7 +1252,6 @@ function salinDariSebelumnya() {
   setMsg("Kegiatan sebelumnya berhasil disalin ke form.", "var(--success)");
 }
 
-// FITUR ISI BANYAK HARI SEKALIGUS
 function openBulkFillModal() {
   if (targetSheetView) return showUiAlert("Anda hanya bisa mengisi LKH Anda sendiri.");
   const groups = buildRowGroups();
@@ -1159,7 +1298,7 @@ function selectBulkDays(mode) {
 function eksekusiBulkFill() {
   const selectedIndexes = Array.from(document.querySelectorAll('.chk-bulk-day:checked'))
     .map(el => parseInt(el.value, 10))
-    .sort((a, b) => b - a); // urut dari bawah ke atas agar splice tidak menggeser indeks atas
+    .sort((a, b) => b - a);
 
   if (selectedIndexes.length === 0) {
     return showUiAlert("Pilih minimal satu tanggal terlebih dahulu!");
@@ -1190,7 +1329,6 @@ function eksekusiBulkFill() {
       if (link) rows[parentIdx].link = link;
       if (keterangan) rows[parentIdx].keterangan = keterangan;
     } else {
-      // Cari posisi terakhir anak dari grup tanggal ini
       let insertPos = parentIdx + 1;
       while (insertPos < rows.length && !rows[insertPos].nomor && !rows[insertPos].tanggal) {
         insertPos++;
@@ -1335,9 +1473,23 @@ function formatTanggalIndo() {
   document.getElementById('tanggalStr').value = formatTanggalLengkap(dRaw);
 }
 
+// RESET GAMBAR TTD MENJADI KOSONG
+function resetTtdAtasan() {
+  ttdAtasanB64 = '';
+  document.getElementById('sTtdAtasanFile').value = '';
+  document.getElementById('infoTtdAtasan').textContent = "(🗑️ Direset kosong - klik Simpan)";
+}
+
+function resetTtdAnda() {
+  ttdB64 = '';
+  document.getElementById('sTtdFile').value = '';
+  document.getElementById('infoTtdAnda').textContent = "(🗑️ Direset kosong - klik Simpan)";
+}
+
 async function openSettings() {
   document.getElementById('sUsername').value = sanitizeText(profile.username);
-  document.getElementById('sBulan').value = sanitizeText(profile.bulanLaporan) || 'Oktober 2026';
+  // Langsung terpilih bulan saat ini berlangsung jika belum diisi
+  document.getElementById('sBulan').value = sanitizeText(profile.bulanLaporan) || getCurrentMonthYearIndo();
   document.getElementById('sNama').value = sanitizeText(profile.nama); 
   document.getElementById('sNip').value = sanitizeText(profile.nip); 
   document.getElementById('sJabatan').value = sanitizeText(profile.jabatan); 
@@ -1349,7 +1501,13 @@ async function openSettings() {
   document.getElementById('sAtasanTitle').value = sanitizeText(profile.atasanTitle); 
   document.getElementById('sAtasanName').value = sanitizeText(profile.atasanName); 
   document.getElementById('sAtasanNip').value = sanitizeText(profile.atasanNip); 
-  ttdB64 = profile.ttdBase64 || null; ttdAtasanB64 = profile.ttdAtasanBase64 || null;
+
+  ttdB64 = profile.ttdBase64 || '';
+  ttdAtasanB64 = profile.ttdAtasanBase64 || '';
+  document.getElementById('sTtdFile').value = '';
+  document.getElementById('sTtdAtasanFile').value = '';
+  document.getElementById('infoTtdAnda').textContent = ttdB64 ? "(✅ Tersimpan)" : "(Kosong)";
+  document.getElementById('infoTtdAtasan').textContent = ttdAtasanB64 ? "(✅ Tersimpan)" : "(Kosong)";
 
   try {
     const res = await callApi('getAtasanList');
@@ -1373,20 +1531,30 @@ function pilihAtasan() {
     if(a.ttd_base64) {
       ttdAtasanB64 = a.ttd_base64; document.getElementById('infoTtdAtasan').textContent = "(✅ Otomatis ditarik)";
     } else {
-      ttdAtasanB64 = null; document.getElementById('infoTtdAtasan').textContent = "(⚠️ Atasan belum upload TTD)";
+      ttdAtasanB64 = ''; document.getElementById('infoTtdAtasan').textContent = "(⚠️ Atasan belum upload TTD)";
     }
   } 
 }
 
-document.getElementById('sTtdFile').addEventListener('change', e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = ev => ttdB64 = ev.target.result; r.readAsDataURL(f); });
-document.getElementById('sTtdAtasanFile').addEventListener('change', e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = ev => ttdAtasanB64 = ev.target.result; r.readAsDataURL(f); document.getElementById('infoTtdAtasan').textContent = "(✅ Manual Dimuat)"; });
+document.getElementById('sTtdFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => { ttdB64 = ev.target.result; document.getElementById('infoTtdAnda').textContent = "(✅ Gambar baru dimuat)"; };
+  r.readAsDataURL(f);
+});
+document.getElementById('sTtdAtasanFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => { ttdAtasanB64 = ev.target.result; document.getElementById('infoTtdAtasan').textContent = "(✅ Manual Dimuat)"; };
+  r.readAsDataURL(f);
+});
 
 function saveSettings() {
   setMsg("Menyimpan profil...", "white"); closeModal('modalSettings');
   const p = { 
     username: sanitizeText(document.getElementById('sUsername').value).toLowerCase().replace(/\s+/g, ''), 
     password: document.getElementById('sPassword').value, 
-    bulanLaporan: sanitizeText(document.getElementById('sBulan').value), 
+    bulanLaporan: sanitizeText(document.getElementById('sBulan').value) || getCurrentMonthYearIndo(), 
     nama: sanitizeText(document.getElementById('sNama').value), 
     nip: sanitizeText(document.getElementById('sNip').value), 
     jabatan: sanitizeText(document.getElementById('sJabatan').value), 
@@ -1407,9 +1575,9 @@ function saveSettings() {
 
 function generateBulan() {
   showUiConfirm("Buat baris tanggal otomatis untuk bulan ini?\n\nSeluruh isian lama di database akan dihapus bersih agar nomor urut kembali dimulai dari 1, dan hari libur nasional (Senin-Jumat) akan otomatis dimasukkan ke Uraian Kegiatan.", () => {
-    const bulanStr = profile.bulanLaporan || 'Oktober 2026';
+    const bulanStr = profile.bulanLaporan || getCurrentMonthYearIndo();
     const names = ['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
-    let m = 9, y = 2026;
+    let m = new Date().getMonth(), y = new Date().getFullYear();
     for(let i=0; i<names.length; i++) { if(bulanStr.toLowerCase().includes(names[i])) { m = i; break; } }
     const match = bulanStr.match(/\b20\d{2}\b/); if(match) y = Number(match[0]);
     
