@@ -10,6 +10,21 @@ function makeNameSlug(name) {
     .replace(/^-+|-+$/g, '');
 }
 
+function cleanUsernameInput(val) {
+  return String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '');
+}
+
+function normalizeUnit(unit) {
+  let u = String(unit || '').trim().toLowerCase();
+  if (u.includes('keuangan umum')) {
+    u = u.replace('keuangan umum', 'keuangan, umum dan logistik');
+  }
+  return u;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -23,20 +38,22 @@ export default async function handler(req, res) {
     const aktorLogin = payload.aktorLogin || loginId;
     const targetSheet = payload.targetSheet || aktorLogin;
 
-    // PENDAFTARAN AKUN MUDAH TANPA VERIFIKASI
+    // PENDAFTARAN AKUN MUDAH TANPA VERIFIKASI (ANTI DUPLIKAT USERNAME)
     if (action === 'register') {
       const cleanNama = String(payload.nama || '').trim();
-      const cleanUsername = String(payload.username || '').trim().toLowerCase().replace(/\s+/g, '');
+      const cleanUsername = cleanUsernameInput(payload.username);
       const cleanPass = String(payload.password || '');
 
       if (!cleanNama || !cleanUsername || !cleanPass) {
-        return res.json({ error: "Nama Lengkap, Username, dan Kode Akses wajib diisi." });
+        return res.json({ error: "Nama Lengkap, Username (huruf/angka), dan Kode Akses wajib diisi." });
+      }
+      if (cleanUsername.length < 3) {
+        return res.json({ error: "Username minimal 3 karakter (hanya huruf, angka, titik, atau strip)." });
       }
       if (cleanPass.length < 4) {
         return res.json({ error: "Kode Akses minimal 4 karakter." });
       }
 
-      // Cek agar tidak ada duplikasi username/sheet_name (tidak peduli huruf besar/kecil)
       const { data: existingUsers } = await supabase
         .from('users')
         .select('sheet_name, username')
@@ -69,7 +86,7 @@ export default async function handler(req, res) {
 
     // LOGIN (CASE-INSENSITIVE & TIDAK OTOMATIS MEMBUAT USER BARU)
     if (action === 'login') {
-      const cleanId = String(loginId || '').trim().toLowerCase();
+      const cleanId = cleanUsernameInput(loginId);
       if (!cleanId || !password) {
         return res.json({ error: "Username dan Kode Akses wajib diisi." });
       }
@@ -91,7 +108,7 @@ export default async function handler(req, res) {
       return res.json({ ok: true, message: "Login berhasil", sheetName: user.sheet_name });
     }
 
-    // PREVIEW LKH PUBLIK TANPA LOGIN (MENDUKUNG SUB-LINK NAMA & PARAMETER LAMA)
+    // PREVIEW LKH PUBLIK TANPA LOGIN
     if (action === 'getPublicLkh') {
       const { sheet, slug, token } = payload;
       if (!sheet && !slug) return res.json({ error: "Parameter link tidak valid." });
@@ -159,6 +176,7 @@ export default async function handler(req, res) {
       return res.json({ ok: true, data: atasan || [] });
     }
 
+    // DAFTAR BAWAHAN & REKAN SATU UNIT KERJA
     if (action === 'getBawahan') {
       const { data: me } = await supabase.from('users').select('*').eq('sheet_name', aktorLogin).single();
       const { data: allUsers } = await supabase.from('users').select('*');
@@ -167,38 +185,45 @@ export default async function handler(req, res) {
       const myRole = me?.role || 'User';
       const myJabatan = (me?.jabatan || '').toLowerCase();
       const myName = (me?.username || '').toLowerCase();
+      const myUnitNorm = normalizeUnit(me?.unit_kerja);
 
       const isSuperAdmin = (myRole === 'Super Admin' || myName === 'superadmin');
       const isSekretaris = myJabatan.includes('sekretaris');
       const isKasubbag = myJabatan.includes('kasubbag');
 
-      if (isSuperAdmin || isSekretaris || isKasubbag) {
-        for (let u of allUsers) {
-          if (u.sheet_name === aktorLogin) continue;
-          let uUnit = (u.unit_kerja || '').toLowerCase();
-          let displayName = u.nama || u.username || u.sheet_name;
-          
-          if (isSuperAdmin || isSekretaris) {
-            bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
-          } else if (isKasubbag) {
-            let targetUnit = "";
-            if (myJabatan.includes('keuangan') || myJabatan.includes('umum') || myJabatan.includes('logistik')) {
-                targetUnit = "subbagian keuangan, umum dan logistik";
-            } else if (myJabatan.includes('teknis') || myJabatan.includes('parmas')) {
-                targetUnit = "subbagian teknis dan parmas";
-            } else if (myJabatan.includes('rendatin')) {
-                targetUnit = "subbagian rendatin";
-            } else if (myJabatan.includes('hukum') || myJabatan.includes('sdm')) {
-                targetUnit = "subbagian hukum dan sdm";
-            }
-
-            if (uUnit.includes(targetUnit) || (targetUnit.includes('keuangan') && uUnit.includes('keuangan umum'))) {
-                bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
-            }
+      for (let u of (allUsers || [])) {
+        if (u.sheet_name === aktorLogin) continue;
+        let uUnitNorm = normalizeUnit(u.unit_kerja);
+        let displayName = u.nama || u.username || u.sheet_name;
+        
+        if (isSuperAdmin || isSekretaris) {
+          bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
+        } else if (isKasubbag) {
+          let targetUnit = "";
+          if (myJabatan.includes('keuangan') || myJabatan.includes('umum') || myJabatan.includes('logistik')) {
+              targetUnit = "subbagian keuangan, umum dan logistik";
+          } else if (myJabatan.includes('teknis') || myJabatan.includes('parmas')) {
+              targetUnit = "subbagian teknis dan parmas";
+          } else if (myJabatan.includes('rendatin')) {
+              targetUnit = "subbagian rendatin";
+          } else if (myJabatan.includes('hukum') || myJabatan.includes('sdm')) {
+              targetUnit = "subbagian hukum dan sdm";
           }
+
+          if ((targetUnit && uUnitNorm.includes(targetUnit)) || (myUnitNorm && uUnitNorm === myUnitNorm)) {
+              bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
+          }
+        } else if (myUnitNorm && uUnitNorm && uUnitNorm === myUnitNorm) {
+          // Pengguna biasa dengan Unit Kerja yang sama bisa saling melihat
+          bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
         }
       }
-      return res.json({ ok: true, bawahan: bawahanList, role: isSuperAdmin ? 'Super Admin' : ((isSekretaris || isKasubbag) ? 'Admin' : 'User') });
+
+      return res.json({
+        ok: true,
+        bawahan: bawahanList,
+        role: isSuperAdmin ? 'Super Admin' : ((isSekretaris || isKasubbag) ? 'Admin' : 'User')
+      });
     }
 
     if (action === 'cekStatusLhk') {
@@ -236,6 +261,7 @@ export default async function handler(req, res) {
       return res.json({ profile, rows: dbRows || [] });
     }
 
+    // SIMPAN PROFIL (DENGAN CEK ANTI-DUPLIKAT USERNAME)
     if (action === 'saveProfile') {
       const { profile, ttdBase64, ttdAtasanBase64 } = payload;
       let unitKerjaBaru = profile.unitKerja;
@@ -243,7 +269,21 @@ export default async function handler(req, res) {
         unitKerjaBaru = unitKerjaBaru.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
       }
 
-      const cleanUsername = String(profile.username || targetSheet).trim().toLowerCase().replace(/\s+/g, '');
+      const cleanUsername = cleanUsernameInput(profile.username || targetSheet);
+      if (!cleanUsername || cleanUsername.length < 3) {
+        return res.json({ error: "Username minimal 3 karakter (hanya huruf, angka, titik, atau strip)." });
+      }
+
+      // Cek agar username baru tidak bentrok dengan akun pengguna lain
+      const { data: dupUsers } = await supabase
+        .from('users')
+        .select('sheet_name, username')
+        .neq('sheet_name', targetSheet)
+        .or(`sheet_name.ilike.${cleanUsername},username.ilike.${cleanUsername}`);
+
+      if (dupUsers && dupUsers.length > 0) {
+        return res.json({ error: `Username "${cleanUsername}" sudah dipakai pengguna lain! Silakan pilih username berbeda.` });
+      }
 
       let updateData = {
         nama: profile.nama, nip: profile.nip, jabatan: profile.jabatan,
