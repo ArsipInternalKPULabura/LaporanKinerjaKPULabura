@@ -21,10 +21,10 @@
     body { margin: 0; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text); }
     .wrap { max-width: 1200px; margin: auto; padding: 16px; }
     
-    /* TAMPILAN LOGIN MODERN */
+    /* TAMPILAN LOGIN MODERN (DEFAULT DISPLAY NONE AGAR TIDAK FLASH SAAT REFRESH) */
     #loginScreen {
       min-height: 100vh;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 20px 14px;
@@ -409,7 +409,13 @@
 <div class="modal" id="modalForm"><div class="dialog">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
     <h2 id="modalTitle" style="margin:0;">Isi Kegiatan</h2>
-    <button type="button" class="secondary" style="padding:6px 10px; font-size:11px;" onclick="salinDariSebelumnya()">📋 Salin Kegiatan Sebelumnya</button>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <label style="display:flex; align-items:center; gap:5px; background:#262626; padding:6px 10px; border-radius:6px; border:1px solid #444; font-size:11px; color:#fff; cursor:pointer; margin:0; user-select:none;">
+        <input type="checkbox" id="chkMerge4" onchange="toggleMerge4Inputs('chkMerge4', 'extraColsForm')" style="width:14px; height:14px; margin:0; accent-color:var(--primary); cursor:pointer;">
+        <span>Merge</span>
+      </label>
+      <button type="button" class="secondary" style="padding:6px 10px; font-size:11px;" onclick="salinDariSebelumnya()">📋 Salin Kegiatan Sebelumnya</button>
+    </div>
   </div>
   <input type="hidden" id="arrayIndex"> <input type="hidden" id="insertAfter">
   <div class="grid">
@@ -441,12 +447,6 @@
       </div>
     </div>
     <div class="field full"><label>Uraian Kegiatan</label><textarea id="uraian" rows="5" placeholder="Ketik uraian kegiatan..."></textarea></div>
-    <div class="field full">
-      <label class="merge-check-box">
-        <input type="checkbox" id="chkMerge4" onchange="toggleMerge4Inputs('chkMerge4', 'extraColsForm')">
-        <span>🔗 Gabungkan (Merge) kolom <b>Uraian Kegiatan s/d Keterangan</b> (tampil di Tabel, Preview, PDF & Excel)</span>
-      </label>
-    </div>
     <div id="extraColsForm" class="full grid" style="gap:14px;">
       <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
         <input id="jumlah" placeholder="1 Kegiatan">
@@ -508,7 +508,7 @@
     <div class="field full">
       <label class="merge-check-box">
         <input type="checkbox" id="chkBulkMerge4" onchange="toggleMerge4Inputs('chkBulkMerge4', 'extraColsBulk')">
-        <span>🔗 Gabungkan (Merge) kolom <b>Uraian Kegiatan s/d Keterangan</b></span>
+        <span>Merge</span>
       </label>
     </div>
     <div id="extraColsBulk" class="full grid" style="gap:14px;">
@@ -585,7 +585,7 @@
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalSettings')">Batal</button><button class="primary" onclick="saveSettings()">💾 SIMPAN PENGATURAN</button></div>
 </div></div>
 
-<!-- Modal Copy Kegiatan ke LKH Saya (TANPA MENIMPA TANGGAL ASLI TUJUAN) -->
+<!-- Modal Copy Kegiatan ke LKH Saya -->
 <div class="modal" id="modalCopyLkh">
   <div class="dialog" style="max-width: 520px;">
     <h2 style="margin-top:0; color:var(--primary);">📥 Copy Kegiatan ke LKH Saya</h2>
@@ -594,7 +594,6 @@
     <div class="field" style="margin-bottom:18px;">
       <label style="color:#fff;">Pilih Nomor Tujuan di Tabel LKH Anda:</label>
       <select id="copyTargetSelect"></select>
-      <small style="color:var(--success); display:block; margin-top:6px;">*Nomor urut dan Hari/Tanggal asli pada baris tujuan Anda akan tetap utuh (tidak tertimpa).</small>
     </div>
 
     <div class="field">
@@ -647,9 +646,6 @@
       <h2 style="margin:0; font-size:20px; color:#fff;">🔗 Bagikan Link Preview LKH</h2>
       <button class="danger" style="padding:6px 12px;" onclick="closeModal('modalShareLink')">✖</button>
     </div>
-    <p style="color:#bbb; font-size:13px; line-height:1.5; margin-top:0;">
-      Aktifkan tombol persetujuan di bawah ini agar siapa saja yang memiliki link dapat melihat <b>Tampilan Preview LKH</b> ini secara langsung tanpa perlu login.
-    </p>
 
     <div class="share-consent-box">
       <div>
@@ -923,8 +919,18 @@ const HARI_LIBUR_NASIONAL = {
 };
 
 function showUiAlert(message, title = "Pemberitahuan") {
-  document.getElementById('uiDialogTitle').textContent = title;
-  document.getElementById('uiDialogMessage').textContent = message;
+  const titleEl = document.getElementById('uiDialogTitle');
+  const msgEl = document.getElementById('uiDialogMessage');
+  titleEl.textContent = title;
+  if (message) {
+    msgEl.textContent = message;
+    msgEl.style.display = 'block';
+    titleEl.style.marginBottom = '10px';
+  } else {
+    msgEl.textContent = '';
+    msgEl.style.display = 'none';
+    titleEl.style.marginBottom = '22px';
+  }
   document.getElementById('uiDialogActions').innerHTML = `
     <button class="primary" style="min-width:120px; padding:12px 20px;" onclick="closeModal('modalUiDialog')">OK</button>
   `;
@@ -932,8 +938,12 @@ function showUiAlert(message, title = "Pemberitahuan") {
 }
 
 function showUiConfirm(message, onConfirm, title = "Konfirmasi") {
-  document.getElementById('uiDialogTitle').textContent = title;
-  document.getElementById('uiDialogMessage').textContent = message;
+  const titleEl = document.getElementById('uiDialogTitle');
+  const msgEl = document.getElementById('uiDialogMessage');
+  titleEl.textContent = title;
+  titleEl.style.marginBottom = '10px';
+  msgEl.textContent = message;
+  msgEl.style.display = 'block';
   document.getElementById('uiDialogActions').innerHTML = `
     <button class="secondary" style="flex:1; padding:12px;" onclick="closeModal('modalUiDialog')">Batal</button>
     <button class="primary" id="btnUiConfirmYes" style="flex:1; padding:12px;">Ya, Lanjutkan</button>
@@ -1093,20 +1103,34 @@ function doLogout() {
 function tryAutoLogin() {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return;
+    if (!raw) {
+      document.getElementById('loginScreen').style.display = 'flex';
+      return;
+    }
     const saved = JSON.parse(raw);
-    if (!saved || !saved.loginId || !saved.password) return;
+    if (!saved || !saved.loginId || !saved.password) {
+      document.getElementById('loginScreen').style.display = 'flex';
+      return;
+    }
+    // Langsung tampilkan layar utama agar tidak ada flash menu login saat refresh
     cred = saved;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainScreen').style.display = 'block';
+
     callApi('login').then((res) => {
       cred.sheetName = res.sheetName;
       saveSession();
-      document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('mainScreen').style.display = 'block';
       loadData();
     }).catch(() => {
       clearSession();
+      document.getElementById('mainScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
     });
-  } catch (e) { clearSession(); }
+  } catch (e) {
+    clearSession();
+    document.getElementById('mainScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
 }
 
 function loadData() {
@@ -1661,7 +1685,7 @@ async function eksekusiCopyKeLkhSaya() {
     });
 
     setMsg("Data berhasil disalin ke LKH Anda.", "var(--success)");
-    showUiAlert("Kegiatan terpilih berhasil disalin ke tabel LKH Anda tanpa mengubah nomor maupun tanggal asli Anda.", "Copy Berhasil");
+    showUiAlert("", "✅ Copy Berhasil");
   } catch (e) {
     showUiAlert("Gagal menyalin data: " + e, "Error");
     setMsg("Gagal copy.", "var(--danger)");
@@ -1892,7 +1916,7 @@ function openAdd() {
       optHtml += `<option value="${idx}">♻️ Kembalikan No. ${escapeHtml(s.nomor)} (${escapeHtml(s.tanggal || 'Tanpa Tanggal')})</option>`;
     });
     slotSel.innerHTML = optHtml;
-    slotSel.value = '0'; // otomatis pilih nomor terhapus pertama agar mudah
+    slotSel.value = '0';
     slotBox.style.display = 'flex';
     onSelectDeletedSlot();
   } else {
@@ -2016,7 +2040,6 @@ function saveRow() {
     rows.splice(insertPos, 0, newData);
     setRowMerged4(insertPos, isMerged);
   } else {
-    // Cek apakah menyisipkan ke nomor terhapus
     const slotBox = document.getElementById('deletedSlotContainer');
     const slotVal = document.getElementById('deletedSlotSelect').value;
     if (slotBox.style.display !== 'none' && slotVal !== 'NEW' && slotVal !== '') {
