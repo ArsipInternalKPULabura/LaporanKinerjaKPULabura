@@ -441,7 +441,7 @@
   </div>
 </div>
 
-<!-- MODAL CUTI (MERGE BEBERAPA HARI SEKALIGUS ATAS KE BAWAH KECUALI NO & HARI/TANGGAL) -->
+<!-- MODAL CUTI (MERGE MULTI-HARI + UKURAN TEKS & WARNA KOLOM) -->
 <div class="modal" id="modalCuti" style="z-index: 106;">
   <div class="dialog" style="max-width: 480px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -460,7 +460,33 @@
       </div>
       <div class="field">
         <label>Teks di Dalam Kolom:</label>
-        <input type="text" id="cutiText" value="CUTI" placeholder="CUTI">
+        <input type="text" id="cutiText" value="CUTI" placeholder="Contoh: CUTI TAHUNAN">
+      </div>
+      <div class="field">
+        <label>Ukuran Teks (pt):</label>
+        <select id="cutiFontSize">
+          <option value="12">12 pt (Kecil)</option>
+          <option value="14">14 pt (Sedang)</option>
+          <option value="18" selected>18 pt (Besar)</option>
+          <option value="22">22 pt (Sangat Besar)</option>
+          <option value="28">28 pt (Ekstra Besar)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Warna Kolom & Teks:</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="cutiBgColor" value="#ffe4e6" title="Warna Latar Kolom" style="height:42px; padding:3px; cursor:pointer;">
+          <input type="color" id="cutiTextColor" value="#000000" title="Warna Teks" style="height:42px; padding:3px; cursor:pointer;">
+        </div>
+      </div>
+      <div class="field full">
+        <div class="preset-row" style="margin-top:0;">
+          <button type="button" class="preset-btn" onclick="setCutiColorPreset('#ffffff','#000000')">⬜ Putih</button>
+          <button type="button" class="preset-btn" onclick="setCutiColorPreset('#fef08a','#000000')">🟨 Kuning</button>
+          <button type="button" class="preset-btn" onclick="setCutiColorPreset('#fecdd3','#9f1239')">🟥 Merah Muda</button>
+          <button type="button" class="preset-btn" onclick="setCutiColorPreset('#bbf7d0','#14532d')">🟩 Hijau Muda</button>
+          <button type="button" class="preset-btn" onclick="setCutiColorPreset('#bfdbfe','#1e3a8a')">🟦 Biru Muda</button>
+        </div>
       </div>
       <div class="field full">
         <div id="cutiRangePreview" style="font-size:12px; color:var(--success); background:#161616; padding:9px 12px; border-radius:8px; border:1px solid #333;"></div>
@@ -835,6 +861,21 @@ function getCurrentMonthYearIndo() {
   const now = new Date();
   const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   return `${bulan[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#ffffff').replace('#', '').trim();
+  if (clean.length !== 6) return [255, 255, 255];
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16)
+  ];
+}
+
+function setCutiColorPreset(bg, txt) {
+  document.getElementById('cutiBgColor').value = bg;
+  document.getElementById('cutiTextColor').value = txt;
 }
 
 // =========================================================================
@@ -1413,7 +1454,7 @@ function isGroupFilled(g) {
 }
 
 // =========================================================================
-// FITUR CUTI (MERGE MULTI-HARI ATAS KE BAWAH KECUALI NO & HARI/TANGGAL)
+// FITUR CUTI (MERGE MULTI-HARI + UKURAN TEKS & WARNA KOLOM)
 // =========================================================================
 function openCutiModal() {
   if (targetSheetView) return showUiAlert("Anda hanya bisa mengatur cuti di LKH Anda sendiri.");
@@ -1429,6 +1470,9 @@ function openCutiModal() {
   document.getElementById('cutiDaysCount').value = '1';
   document.getElementById('cutiDaysCount').max = String(groups.length);
   document.getElementById('cutiText').value = 'CUTI';
+  document.getElementById('cutiFontSize').value = '18';
+  document.getElementById('cutiBgColor').value = '#ffe4e6';
+  document.getElementById('cutiTextColor').value = '#000000';
   updateCutiPreviewText();
   renderActiveCutiList();
   document.getElementById('modalCuti').classList.add('show');
@@ -1467,7 +1511,11 @@ function renderActiveCutiList() {
     const label = (tgl2 && tgl2 !== tgl1) ? `${tgl1} s/d ${tgl2}` : tgl1;
     return `
       <div class="cuti-item-row">
-        <div><b style="color:#f472b6;">${escapeHtml(b.text || 'CUTI')}</b><br><small style="color:#aaa;">${escapeHtml(label)}</small></div>
+        <div>
+          <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:${escapeHtml(b.bgColor || '#ffe4e6')}; border:1px solid #888; vertical-align:middle; margin-right:5px;"></span>
+          <b style="color:#f472b6;">${escapeHtml(b.text || 'CUTI')}</b> <small style="color:#888;">(${b.fontSize || 18}pt)</small><br>
+          <small style="color:#aaa;">${escapeHtml(label)}</small>
+        </div>
         <button type="button" class="danger" style="padding:5px 9px; font-size:11px;" onclick="hapusBlokCuti(${idx})">Hapus</button>
       </div>
     `;
@@ -1480,7 +1528,11 @@ function eksekusiSimpanCuti() {
   let days = parseInt(document.getElementById('cutiDaysCount').value || '1', 10);
   if (isNaN(days) || days < 1) return showUiAlert("Jumlah hari minimal 1.");
   const endG = Math.min(groups.length - 1, startG + days - 1);
+
   const cutiText = sanitizeText(document.getElementById('cutiText').value) || 'CUTI';
+  const fontSize = parseInt(document.getElementById('cutiFontSize').value || '18', 10);
+  const bgColor = document.getElementById('cutiBgColor').value || '#ffffff';
+  const textColor = document.getElementById('cutiTextColor').value || '#000000';
 
   const startIdx = groups[startG].index;
   const endGroup = groups[endG];
@@ -1488,12 +1540,10 @@ function eksekusiSimpanCuti() {
     ? endGroup.children[endGroup.children.length - 1].index
     : endGroup.index;
 
-  // Hapus blok cuti lama yang tumpang tindih
   uiMeta.cutiBlocks = uiMeta.cutiBlocks.filter(b => (endIdx < b.startIdx || startIdx > b.endIdx));
-  uiMeta.cutiBlocks.push({ startIdx, endIdx, text: cutiText });
+  uiMeta.cutiBlocks.push({ startIdx, endIdx, text: cutiText, fontSize, bgColor, textColor });
   uiMeta.cutiBlocks.sort((a, b) => a.startIdx - b.startIdx);
 
-  // Bersihkan isi kolom 2..6 di range cuti & isi uraian baris awal dengan teks CUTI
   for (let i = startIdx; i <= endIdx; i++) {
     if (!rows[i]) continue;
     rows[i].pukul = '';
@@ -1534,7 +1584,10 @@ function renderRowDetailCells(r, rowIdx, minVis, maxVis) {
     const visEnd = Math.min(cutiBlock.endIdx, maxVis);
     if (rowIdx === visStart) {
       const span = (visEnd - visStart) + 1;
-      return `<td rowspan="${span}" colspan="5" style="text-align:center; vertical-align:middle; font-weight:800; letter-spacing:1px; color:#f472b6;">${escapeHtml(cutiBlock.text || 'CUTI')}</td>`;
+      const fSize = cutiBlock.fontSize || 18;
+      const bg = cutiBlock.bgColor || '#ffe4e6';
+      const txt = cutiBlock.textColor || '#000000';
+      return `<td rowspan="${span}" colspan="5" style="text-align:center; vertical-align:middle; font-weight:800; letter-spacing:1px; font-size:${fSize}px; background:${bg}; color:${txt};">${escapeHtml(cutiBlock.text || 'CUTI')}</td>`;
     }
     return '';
   }
@@ -1628,7 +1681,6 @@ function renderRowsUI() {
 
   let displayGroups = limitPerPage === 0 ? groups : groups.slice((currentPage - 1) * limitPerPage, currentPage * limitPerPage);
 
-  // Hitung batas indeks baris yang tampil di halaman ini untuk keamanan rowspan blok Cuti
   const minVis = displayGroups[0].index;
   const lastDispGroup = displayGroups[displayGroups.length - 1];
   const maxVis = lastDispGroup.children.length > 0
@@ -2603,7 +2655,10 @@ function buildLkhPreviewHtml() {
       if (cutiBlock) {
         if (i === cutiBlock.startIdx) {
           const span = (cutiBlock.endIdx - cutiBlock.startIdx) + 1;
-          rowsHtml += `<td rowspan="${span}" colspan="5" style="font-weight:bold; letter-spacing:1px;">${escapeHtml(cutiBlock.text || 'CUTI')}</td></tr>`;
+          const fSize = cutiBlock.fontSize || 18;
+          const bg = cutiBlock.bgColor || '#ffffff';
+          const txt = cutiBlock.textColor || '#000000';
+          rowsHtml += `<td rowspan="${span}" colspan="5" style="font-weight:bold; letter-spacing:1px; font-size:${fSize}pt; background:${bg} !important; color:${txt} !important;">${escapeHtml(cutiBlock.text || 'CUTI')}</td></tr>`;
         } else {
           rowsHtml += `</tr>`;
         }
@@ -2750,11 +2805,21 @@ function buildJsPdfDocument() {
     if (cutiBlock) {
       if (i === cutiBlock.startIdx) {
         const span = (cutiBlock.endIdx - cutiBlock.startIdx) + 1;
+        const fSize = cutiBlock.fontSize || 18;
+        const fillRgb = hexToRgb(cutiBlock.bgColor || '#ffffff');
+        const textRgb = hexToRgb(cutiBlock.textColor || '#000000');
         rowData.push({
           content: cutiBlock.text || 'CUTI',
           rowSpan: span,
           colSpan: 5,
-          styles: { halign: 'center', valign: 'middle', fontStyle: 'bold' }
+          styles: {
+            halign: 'center',
+            valign: 'middle',
+            fontStyle: 'bold',
+            fontSize: fSize,
+            fillColor: fillRgb,
+            textColor: textRgb
+          }
         });
       }
     } else if (isRowMerged5(i)) {
