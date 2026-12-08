@@ -119,6 +119,14 @@
     #mainScreen { display: none; }
     #publicPreviewScreen { display: none; min-height: 100vh; padding: 20px 12px; background: #121212; }
 
+    /* OPSI MERGE 4 KOLOM */
+    .merge-check-box {
+      display: flex; align-items: center; gap: 10px;
+      background: #262626; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #444; cursor: pointer; font-size: 12px; color: #fff; user-select: none;
+    }
+    .merge-check-box input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+
     /* TTD RESET BAR */
     .ttd-control-row { display: flex; gap: 6px; align-items: center; }
     .ttd-control-row input[type="file"] { flex: 1; padding: 8px; font-size: 12px; }
@@ -405,10 +413,20 @@
   </div>
   <input type="hidden" id="arrayIndex"> <input type="hidden" id="insertAfter">
   <div class="grid">
+    <!-- OPSI SISIPKAN DI NOMOR TERHAPUS (MUNCUL SAAT TAMBAH BARIS BARU JIKA ADA NOMOR TERHAPUS) -->
+    <div class="field full" id="deletedSlotContainer" style="display:none;">
+      <label style="color:var(--warning);">♻️ Pilih Posisi Nomor (Ada Nomor Terhapus)</label>
+      <select id="deletedSlotSelect" onchange="onSelectDeletedSlot()"></select>
+    </div>
+
     <div class="field"><label>Nomor (Otomatis)</label><input id="nomor" type="number" readonly style="background:#2a2a2a; color:#888;"></div>
-    <div class="field" id="tglField"><label>Hari / Tanggal</label>
+    <div class="field" id="tglField">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <label style="margin:0;">Hari / Tanggal</label>
+        <button type="button" id="btnUnlockTgl" class="secondary" style="display:none; padding:2px 7px; font-size:10px; border-radius:5px;" onclick="unlockEditTanggal()" title="Perbaiki tanggal jika terjadi kesalahan">🔓 Ubah</button>
+      </div>
       <input type="date" id="tanggalRaw" onchange="formatTanggalIndo()">
-      <input type="text" id="tanggalReadonly" readonly style="display:none; background:#2a2a2a; color:#aaa; cursor:not-allowed;" title="Tanggal tidak dapat diubah saat edit">
+      <input type="text" id="tanggalReadonly" readonly style="display:none; background:#2a2a2a; color:#aaa; cursor:not-allowed;" title="Tanggal dikunci (klik Ubah jika perlu memperbaiki error)">
       <input type="hidden" id="tanggalStr">
     </div>
     <div class="field full" id="waktuContainer"><label>Pukul Kegiatan</label>
@@ -423,16 +441,24 @@
       </div>
     </div>
     <div class="field full"><label>Uraian Kegiatan</label><textarea id="uraian" rows="5" placeholder="Ketik uraian kegiatan..."></textarea></div>
-    <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
-      <input id="jumlah" placeholder="1 Kegiatan">
-      <div class="preset-row">
-        <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Kegiatan'">1 Kegiatan</button>
-        <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Dokumen'">1 Dokumen</button>
-        <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Laporan'">1 Laporan</button>
-      </div>
+    <div class="field full">
+      <label class="merge-check-box">
+        <input type="checkbox" id="chkMerge4" onchange="toggleMerge4Inputs('chkMerge4', 'extraColsForm')">
+        <span>🔗 Gabungkan (Merge) kolom <b>Uraian Kegiatan s/d Keterangan</b> (tampil di Tabel, Preview, PDF & Excel)</span>
+      </label>
     </div>
-    <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="link"></div>
-    <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
+    <div id="extraColsForm" class="full grid" style="gap:14px;">
+      <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
+        <input id="jumlah" placeholder="1 Kegiatan">
+        <div class="preset-row">
+          <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Kegiatan'">1 Kegiatan</button>
+          <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Dokumen'">1 Dokumen</button>
+          <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Laporan'">1 Laporan</button>
+        </div>
+      </div>
+      <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="link"></div>
+      <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
+    </div>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalForm')">Batal</button><button class="primary" onclick="saveRow()">💾 SIMPAN</button></div>
 </div></div>
@@ -479,16 +505,24 @@
       </div>
     </div>
     <div class="field full"><label>Uraian Kegiatan</label><textarea id="bUraian" rows="4" placeholder="Ketik uraian kegiatan yang akan diterapkan ke semua hari terpilih..."></textarea></div>
-    <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
-      <input id="bJumlah" placeholder="1 Kegiatan">
-      <div class="preset-row">
-        <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Kegiatan'">1 Kegiatan</button>
-        <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Dokumen'">1 Dokumen</button>
-        <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Laporan'">1 Laporan</button>
-      </div>
+    <div class="field full">
+      <label class="merge-check-box">
+        <input type="checkbox" id="chkBulkMerge4" onchange="toggleMerge4Inputs('chkBulkMerge4', 'extraColsBulk')">
+        <span>🔗 Gabungkan (Merge) kolom <b>Uraian Kegiatan s/d Keterangan</b></span>
+      </label>
     </div>
-    <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="bLink"></div>
-    <div class="field full"><label>Keterangan (Opsional)</label><input id="bKeterangan" placeholder=""></div>
+    <div id="extraColsBulk" class="full grid" style="gap:14px;">
+      <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
+        <input id="bJumlah" placeholder="1 Kegiatan">
+        <div class="preset-row">
+          <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Kegiatan'">1 Kegiatan</button>
+          <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Dokumen'">1 Dokumen</button>
+          <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Laporan'">1 Laporan</button>
+        </div>
+      </div>
+      <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="bLink"></div>
+      <div class="field full"><label>Keterangan (Opsional)</label><input id="bKeterangan" placeholder=""></div>
+    </div>
   </div>
 
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">
@@ -534,16 +568,16 @@
     <div class="field"><label>NIP Atasan</label><input id="sAtasanNip" readonly style="background:#2a2a2a; color:#888;"></div>
     
     <div class="field full">
-      <label style="color:var(--primary)">TTD Atasan (Opsional) <small id="infoTtdAtasan"></small></label>
+      <label style="color:var(--primary)">TTD Atasan (Opsional - Kompresi Otomatis) <small id="infoTtdAtasan"></small></label>
       <div class="ttd-control-row">
-        <input type="file" id="sTtdAtasanFile" accept="image/png, image/jpeg">
+        <input type="file" id="sTtdAtasanFile" accept="image/png, image/jpeg, image/webp">
         <button type="button" class="danger btn-reset-ttd" onclick="resetTtdAtasan()">🗑️ Reset</button>
       </div>
     </div>
     <div class="field full">
-      <label style="color:var(--success)">TTD Anda (Opsional) <small id="infoTtdAnda"></small></label>
+      <label style="color:var(--success)">TTD Anda (Opsional - Kompresi Otomatis) <small id="infoTtdAnda"></small></label>
       <div class="ttd-control-row">
-        <input type="file" id="sTtdFile" accept="image/png, image/jpeg">
+        <input type="file" id="sTtdFile" accept="image/png, image/jpeg, image/webp">
         <button type="button" class="danger btn-reset-ttd" onclick="resetTtdAnda()">🗑️ Reset</button>
       </div>
     </div>
@@ -687,7 +721,7 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').ca
 
 const SESSION_KEY = 'lkh_session_v1';
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
-let uiMeta = { lockedIndexes: [] };
+let uiMeta = { lockedIndexes: [], deletedSlots: [], mergedRows: [] };
 let pdfDocInstance = null, targetSheetView = null; 
 let listAtasanDB = [], listBawahanSheets = []; 
 let currentPage = 1; 
@@ -728,6 +762,37 @@ function getCurrentMonthYearIndo() {
   return `${bulan[now.getMonth()]} ${now.getFullYear()}`;
 }
 
+// KOMPRESI OTOMATIS GAMBAR TTD (MAX 450PX, MENJAGA TRANSPARANSI PNG)
+function compressSignatureImage(file, maxWidth = 450) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format gambar tidak valid."));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h * maxWidth) / w);
+          w = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const isPng = file.type === 'image/png';
+        const dataUrl = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.8);
+        resolve(dataUrl);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function getMetaStorageKey() {
   const sheet = targetSheetView || profile.sheetName || cred.sheetName || 'default';
   return `lkh_uimeta_${sheet}`;
@@ -742,7 +807,9 @@ function loadUiMetaState() {
     } catch (e) {}
   }
   uiMeta = {
-    lockedIndexes: Array.isArray(meta?.lockedIndexes) ? meta.lockedIndexes : []
+    lockedIndexes: Array.isArray(meta?.lockedIndexes) ? meta.lockedIndexes : [],
+    deletedSlots: Array.isArray(meta?.deletedSlots) ? meta.deletedSlots : [],
+    mergedRows: Array.isArray(meta?.mergedRows) ? meta.mergedRows : []
   };
 }
 
@@ -755,16 +822,35 @@ function persistUiMeta() {
 
 function shiftUiMetaOnInsert(insertAt) {
   uiMeta.lockedIndexes = uiMeta.lockedIndexes.map(idx => idx >= insertAt ? idx + 1 : idx);
+  uiMeta.mergedRows = uiMeta.mergedRows.map(idx => idx >= insertAt ? idx + 1 : idx);
 }
 
 function shiftUiMetaOnDelete(delIdx) {
   uiMeta.lockedIndexes = uiMeta.lockedIndexes
     .filter(idx => idx !== delIdx)
     .map(idx => idx > delIdx ? idx - 1 : idx);
+  uiMeta.mergedRows = uiMeta.mergedRows
+    .filter(idx => idx !== delIdx)
+    .map(idx => idx > delIdx ? idx - 1 : idx);
 }
 
 function isRowGeneratedMain(index) {
   return uiMeta.lockedIndexes.includes(index);
+}
+
+function isRowMerged4(index) {
+  return uiMeta.mergedRows.includes(index);
+}
+
+function setRowMerged4(index, isMerged) {
+  uiMeta.mergedRows = uiMeta.mergedRows.filter(idx => idx !== index);
+  if (isMerged) uiMeta.mergedRows.push(index);
+}
+
+function toggleMerge4Inputs(chkId, containerId) {
+  const checked = document.getElementById(chkId).checked;
+  const el = document.getElementById(containerId);
+  if (el) el.style.display = checked ? 'none' : 'grid';
 }
 
 const HARI_LIBUR_NASIONAL = {
@@ -836,19 +922,6 @@ const HARI_LIBUR_NASIONAL = {
   "2027-12-24": "Cuti Bersama Kelahiran Yesus Kristus (Hari Natal)"
 };
 
-function recalculateNumbers() {
-  let no = 1;
-  for (let i = 0; i < rows.length; i++) {
-    const hasNo = rows[i].nomor && String(rows[i].nomor).trim() !== '';
-    const hasTgl = rows[i].tanggal && String(rows[i].tanggal).trim() !== '';
-    if (hasNo || hasTgl) {
-      rows[i].nomor = String(no++);
-    } else {
-      rows[i].nomor = '';
-    }
-  }
-}
-
 function showUiAlert(message, title = "Pemberitahuan") {
   document.getElementById('uiDialogTitle').textContent = title;
   document.getElementById('uiDialogMessage').textContent = message;
@@ -890,6 +963,22 @@ function formatTanggalLengkap(tglStr) {
   const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   return `${namaHari[d.getDay()]}, ${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function parseIndoDateToInput(tglStr) {
+  if (!tglStr) return '';
+  const clean = String(tglStr).replace(/^[^,]+,\s*/, '').trim();
+  const parts = clean.split(/\s+/);
+  if (parts.length === 3) {
+    const namaBulan = ['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
+    const m = namaBulan.indexOf(parts[1].toLowerCase());
+    if (m !== -1) {
+      const dd = String(parseInt(parts[0], 10)).padStart(2, '0');
+      const mm = String(m + 1).padStart(2, '0');
+      return `${parts[2]}-${mm}-${dd}`;
+    }
+  }
+  return '';
 }
 
 function formatTanggalSingkatMobile(tglStr) {
@@ -1153,6 +1242,20 @@ function isGroupFilled(g) {
   return g.children.some(c => sanitizeText(c.uraian) || sanitizeText(c.pukul));
 }
 
+function renderRowDetailCells(r, rowIdx) {
+  const pukulHtml = `<td>${escapeHtml(sanitizeText(r.pukul))}</td>`;
+  if (isRowMerged4(rowIdx)) {
+    return `${pukulHtml}<td colspan="4" style="text-align:center; font-weight:600;">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g,'<br>')}</td>`;
+  }
+  return `
+    ${pukulHtml}
+    <td style="text-align:center;">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g,'<br>')}</td>
+    <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
+    <td>${r.link?'<a href="'+escapeHtml(r.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
+    <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
+  `;
+}
+
 // MENANGANI KETUKAN BARIS DI MOBILE
 function handleRowTap(event, rowIndex) {
   if (window.innerWidth > 768) return;
@@ -1254,11 +1357,7 @@ function renderRowsUI() {
           <div class="tgl-mobile">${escapeHtml(tglShort)}</div>
           ${durasiHtml}
         </td>
-        <td>${escapeHtml(sanitizeText(g.parent.pukul))}</td>
-        <td style="text-align:center;">${escapeHtml(sanitizeText(g.parent.uraian)).replace(/\n/g,'<br>')}</td>
-        <td>${escapeHtml(sanitizeText(g.parent.jumlah))}</td>
-        <td>${g.parent.link?'<a href="'+escapeHtml(g.parent.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
-        <td>${escapeHtml(sanitizeText(g.parent.keterangan))}</td>
+        ${renderRowDetailCells(g.parent, g.index)}
         <td class="col-aksi">${parentAksi}</td>
       </tr>`;
       
@@ -1271,11 +1370,7 @@ function renderRowsUI() {
          }
           
          html += `<tr id="row-idx-${c.index}" onclick="handleRowTap(event, ${c.index})">
-            <td>${escapeHtml(sanitizeText(c.pukul))}</td>
-            <td style="text-align:center;">${escapeHtml(sanitizeText(c.uraian)).replace(/\n/g,'<br>')}</td>
-            <td>${escapeHtml(sanitizeText(c.jumlah))}</td>
-            <td>${c.link?'<a href="'+escapeHtml(c.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
-            <td>${escapeHtml(sanitizeText(c.keterangan))}</td>
+            ${renderRowDetailCells(c, c.index)}
             <td class="col-aksi">${childAksi}</td>
          </tr>`;
       });
@@ -1371,6 +1466,8 @@ function openBulkFillModal() {
   document.getElementById('bKeterangan').value = '';
   document.getElementById('bUraian').value = '';
   document.getElementById('bulkMode').value = 'replace';
+  document.getElementById('chkBulkMerge4').checked = false;
+  toggleMerge4Inputs('chkBulkMerge4', 'extraColsBulk');
   updateBulkCount();
   document.getElementById('modalBulkFill').classList.add('show');
 }
@@ -1402,9 +1499,10 @@ function eksekusiBulkFill() {
   const pAkhir = document.getElementById('bPukulAkhir').value;
   const jamGabungan = (pAwal && pAkhir) ? `${pAwal} - ${pAkhir} WIB` : '';
   const uraian = sanitizeText(document.getElementById('bUraian').value);
-  const jumlah = sanitizeText(document.getElementById('bJumlah').value);
-  const link = document.getElementById('bLink').value.trim();
-  const keterangan = sanitizeText(document.getElementById('bKeterangan').value);
+  const isMerged = document.getElementById('chkBulkMerge4').checked;
+  const jumlah = isMerged ? '' : sanitizeText(document.getElementById('bJumlah').value);
+  const link = isMerged ? '' : document.getElementById('bLink').value.trim();
+  const keterangan = isMerged ? '' : sanitizeText(document.getElementById('bKeterangan').value);
   const mode = document.getElementById('bulkMode').value;
 
   if (!uraian && !jamGabungan) {
@@ -1419,9 +1517,17 @@ function eksekusiBulkFill() {
     if (mode === 'replace') {
       if (jamGabungan) rows[parentIdx].pukul = jamGabungan;
       if (uraian) rows[parentIdx].uraian = uraian;
-      if (jumlah) rows[parentIdx].jumlah = jumlah;
-      if (link) rows[parentIdx].link = link;
-      if (keterangan) rows[parentIdx].keterangan = keterangan;
+      if (isMerged) {
+        rows[parentIdx].jumlah = '';
+        rows[parentIdx].link = '';
+        rows[parentIdx].keterangan = '';
+        setRowMerged4(parentIdx, true);
+      } else {
+        if (jumlah) rows[parentIdx].jumlah = jumlah;
+        if (link) rows[parentIdx].link = link;
+        if (keterangan) rows[parentIdx].keterangan = keterangan;
+        setRowMerged4(parentIdx, false);
+      }
     } else {
       let insertPos = parentIdx + 1;
       while (insertPos < rows.length && !rows[insertPos].nomor && !rows[insertPos].tanggal) {
@@ -1437,10 +1543,10 @@ function eksekusiBulkFill() {
         link: link,
         keterangan: keterangan
       });
+      if (isMerged) setRowMerged4(insertPos, true);
     }
   });
 
-  recalculateNumbers();
   persistUiMeta();
   callApi('syncRows', { rows }).then(() => {
     loadData();
@@ -1567,6 +1673,17 @@ function formatTanggalIndo() {
   document.getElementById('tanggalStr').value = formatTanggalLengkap(dRaw);
 }
 
+function unlockEditTanggal() {
+  const curStr = document.getElementById('tanggalStr').value;
+  document.getElementById('tanggalReadonly').style.display = 'none';
+  document.getElementById('btnUnlockTgl').style.display = 'none';
+  const rawEl = document.getElementById('tanggalRaw');
+  rawEl.style.display = 'block';
+  rawEl.readOnly = false;
+  rawEl.value = parseIndoDateToInput(curStr);
+  rawEl.focus();
+}
+
 function resetTtdAtasan() {
   ttdAtasanB64 = '';
   document.getElementById('sTtdAtasanFile').value = '';
@@ -1628,17 +1745,31 @@ function pilihAtasan() {
   } 
 }
 
-document.getElementById('sTtdFile').addEventListener('change', e => {
+// KOMPRESI OTOMATIS SAAT MEMILIH FILE TTD
+document.getElementById('sTtdFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = ev => { ttdB64 = ev.target.result; document.getElementById('infoTtdAnda').textContent = "(✅ Gambar baru dimuat)"; };
-  r.readAsDataURL(f);
+  document.getElementById('infoTtdAnda').textContent = "(⏳ Mengompresi...)";
+  try {
+    ttdB64 = await compressSignatureImage(f, 450);
+    const kb = Math.round((ttdB64.length * 3) / 4 / 1024);
+    document.getElementById('infoTtdAnda').textContent = `(✅ Siap ~${kb} KB)`;
+  } catch (err) {
+    showUiAlert("Gagal memproses gambar TTD: " + err.message, "Error");
+    document.getElementById('infoTtdAnda').textContent = "(❌ Gagal)";
+  }
 });
-document.getElementById('sTtdAtasanFile').addEventListener('change', e => {
+
+document.getElementById('sTtdAtasanFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = ev => { ttdAtasanB64 = ev.target.result; document.getElementById('infoTtdAtasan').textContent = "(✅ Manual Dimuat)"; };
-  r.readAsDataURL(f);
+  document.getElementById('infoTtdAtasan').textContent = "(⏳ Mengompresi...)";
+  try {
+    ttdAtasanB64 = await compressSignatureImage(f, 450);
+    const kb = Math.round((ttdAtasanB64.length * 3) / 4 / 1024);
+    document.getElementById('infoTtdAtasan').textContent = `(✅ Siap ~${kb} KB)`;
+  } catch (err) {
+    showUiAlert("Gagal memproses gambar TTD Atasan: " + err.message, "Error");
+    document.getElementById('infoTtdAtasan').textContent = "(❌ Gagal)";
+  }
 });
 
 function saveSettings() {
@@ -1710,6 +1841,8 @@ function generateBulan() {
     rows = newRows; 
     currentPage = 1;
     uiMeta.lockedIndexes = newRows.map((_, i) => i);
+    uiMeta.deletedSlots = [];
+    uiMeta.mergedRows = [];
     persistUiMeta();
 
     setMsg("Membersihkan data lama & menyimpan bulan baru ke Supabase...", "var(--warning)"); 
@@ -1722,21 +1855,60 @@ function generateBulan() {
   }, "Generate Tanggal Bulanan");
 }
 
+function getNextNewNumber() {
+  let maxNum = 0;
+  rows.forEach(r => { if(r.nomor && !isNaN(r.nomor)) maxNum = Math.max(maxNum, Number(r.nomor)); });
+  uiMeta.deletedSlots.forEach(s => { if(s.nomor && !isNaN(s.nomor)) maxNum = Math.max(maxNum, Number(s.nomor)); });
+  return maxNum + 1;
+}
+
+function onSelectDeletedSlot() {
+  const val = document.getElementById('deletedSlotSelect').value;
+  if (val === 'NEW') {
+    document.getElementById('nomor').value = getNextNewNumber();
+    document.getElementById('tanggalRaw').value = '';
+    document.getElementById('tanggalStr').value = '';
+  } else {
+    const slot = uiMeta.deletedSlots[parseInt(val, 10)];
+    if (slot) {
+      document.getElementById('nomor').value = slot.nomor;
+      document.getElementById('tanggalStr').value = slot.tanggal || '';
+      document.getElementById('tanggalRaw').value = parseIndoDateToInput(slot.tanggal || '');
+    }
+  }
+}
+
 function openAdd() { 
   document.getElementById('modalTitle').textContent = 'Tambah Baris Baru';
   document.getElementById('arrayIndex').value = '';
   document.getElementById('insertAfter').value = '';
-  let maxNum = 0;
-  rows.forEach(r => { if(r.nomor && !isNaN(r.nomor)) maxNum = Math.max(maxNum, Number(r.nomor)); });
-  document.getElementById('nomor').value = maxNum + 1; 
+
+  const slotBox = document.getElementById('deletedSlotContainer');
+  const slotSel = document.getElementById('deletedSlotSelect');
+  if (uiMeta.deletedSlots.length > 0) {
+    uiMeta.deletedSlots.sort((a, b) => Number(a.nomor) - Number(b.nomor));
+    let optHtml = `<option value="NEW">➕ Buat Nomor Baru di Paling Bawah (No. ${getNextNewNumber()})</option>`;
+    uiMeta.deletedSlots.forEach((s, idx) => {
+      optHtml += `<option value="${idx}">♻️ Kembalikan No. ${escapeHtml(s.nomor)} (${escapeHtml(s.tanggal || 'Tanpa Tanggal')})</option>`;
+    });
+    slotSel.innerHTML = optHtml;
+    slotSel.value = '0'; // otomatis pilih nomor terhapus pertama agar mudah
+    slotBox.style.display = 'flex';
+    onSelectDeletedSlot();
+  } else {
+    slotBox.style.display = 'none';
+    slotSel.innerHTML = '';
+    document.getElementById('nomor').value = getNextNewNumber();
+    document.getElementById('tanggalRaw').value = '';
+    document.getElementById('tanggalStr').value = '';
+  }
 
   document.getElementById('tglField').style.display = 'flex';
+  document.getElementById('btnUnlockTgl').style.display = 'none';
   document.getElementById('tanggalRaw').style.display = 'block';
   document.getElementById('tanggalRaw').readOnly = false; 
-  document.getElementById('tanggalRaw').value = '';
   document.getElementById('tanggalReadonly').style.display = 'none';
   document.getElementById('tanggalReadonly').value = '';
-  document.getElementById('tanggalStr').value = '';
 
   document.getElementById('uraian').value = '';
   document.getElementById('pukulAwal').value = '';
@@ -1744,6 +1916,8 @@ function openAdd() {
   document.getElementById('jumlah').value = '';
   document.getElementById('link').value = '';
   document.getElementById('keterangan').value = ''; 
+  document.getElementById('chkMerge4').checked = false;
+  toggleMerge4Inputs('chkMerge4', 'extraColsForm');
   document.getElementById('waktuContainer').style.display = 'flex';
   document.getElementById('modalForm').classList.add('show'); 
 }
@@ -1753,6 +1927,7 @@ function openEdit(index) {
   document.getElementById('modalTitle').textContent = 'Isi Kegiatan';
   document.getElementById('arrayIndex').value = index;
   document.getElementById('insertAfter').value = '';
+  document.getElementById('deletedSlotContainer').style.display = 'none';
   document.getElementById('nomor').value = r.nomor;
 
   const tglFormatted = formatTanggalLengkap(r.tanggal);
@@ -1762,10 +1937,12 @@ function openEdit(index) {
   if (!r.nomor && !r.tanggal) {
     document.getElementById('tglField').style.display = 'none';
     document.getElementById('tanggalReadonly').style.display = 'none';
+    document.getElementById('btnUnlockTgl').style.display = 'none';
   } else {
     document.getElementById('tglField').style.display = 'flex';
     document.getElementById('tanggalReadonly').style.display = 'block';
     document.getElementById('tanggalReadonly').value = tglFormatted || '-';
+    document.getElementById('btnUnlockTgl').style.display = 'inline-block';
   }
   
   document.getElementById('waktuContainer').style.display = 'flex';
@@ -1780,6 +1957,8 @@ function openEdit(index) {
   document.getElementById('jumlah').value = sanitizeText(r.jumlah);
   document.getElementById('link').value = r.link || '';
   document.getElementById('keterangan').value = sanitizeText(r.keterangan);
+  document.getElementById('chkMerge4').checked = isRowMerged4(index);
+  toggleMerge4Inputs('chkMerge4', 'extraColsForm');
   document.getElementById('modalForm').classList.add('show'); 
 }
 
@@ -1787,9 +1966,11 @@ function addLanjutan(index) {
   document.getElementById('modalTitle').textContent = 'Tambah Lanjutan';
   document.getElementById('arrayIndex').value = '';
   document.getElementById('insertAfter').value = index; 
+  document.getElementById('deletedSlotContainer').style.display = 'none';
   document.getElementById('nomor').value = '';
   document.getElementById('tanggalStr').value = '';
   document.getElementById('tglField').style.display = 'none';
+  document.getElementById('btnUnlockTgl').style.display = 'none';
   document.getElementById('tanggalRaw').style.display = 'none';
   document.getElementById('tanggalReadonly').style.display = 'none';
   document.getElementById('waktuContainer').style.display = 'flex'; 
@@ -1799,60 +1980,104 @@ function addLanjutan(index) {
   document.getElementById('jumlah').value = '';
   document.getElementById('link').value = '';
   document.getElementById('keterangan').value = ''; 
+  document.getElementById('chkMerge4').checked = false;
+  toggleMerge4Inputs('chkMerge4', 'extraColsForm');
   document.getElementById('modalForm').classList.add('show'); 
 }
   
 function saveRow() { 
   closeModal('modalForm'); setMsg("Menyimpan baris...", "white"); 
-  const index = document.getElementById('arrayIndex').value; const insertAfterVal = document.getElementById('insertAfter').value; 
-  let jamGabungan = ''; if(document.getElementById('pukulAwal').value && document.getElementById('pukulAkhir').value) jamGabungan = document.getElementById('pukulAwal').value + ' - ' + document.getElementById('pukulAkhir').value + ' WIB';
+  const index = document.getElementById('arrayIndex').value;
+  const insertAfterVal = document.getElementById('insertAfter').value;
+  const isMerged = document.getElementById('chkMerge4').checked;
+
+  let jamGabungan = '';
+  if(document.getElementById('pukulAwal').value && document.getElementById('pukulAkhir').value) {
+    jamGabungan = document.getElementById('pukulAwal').value + ' - ' + document.getElementById('pukulAkhir').value + ' WIB';
+  }
+
   const newData = {
     nomor: sanitizeText(document.getElementById('nomor').value),
     tanggal: sanitizeText(document.getElementById('tanggalStr').value),
     pukul: sanitizeText(jamGabungan),
     uraian: sanitizeText(document.getElementById('uraian').value),
-    jumlah: sanitizeText(document.getElementById('jumlah').value),
-    link: document.getElementById('link').value.trim(),
-    keterangan: sanitizeText(document.getElementById('keterangan').value)
+    jumlah: isMerged ? '' : sanitizeText(document.getElementById('jumlah').value),
+    link: isMerged ? '' : document.getElementById('link').value.trim(),
+    keterangan: isMerged ? '' : sanitizeText(document.getElementById('keterangan').value)
   };
-  if(index !== '') {
-    rows[index] = newData;
-  } else if(insertAfterVal !== '') {
+
+  if (index !== '') {
+    const numIdx = Number(index);
+    rows[numIdx] = newData;
+    setRowMerged4(numIdx, isMerged);
+  } else if (insertAfterVal !== '') {
     const insertPos = Number(insertAfterVal) + 1;
     shiftUiMetaOnInsert(insertPos);
     rows.splice(insertPos, 0, newData);
+    setRowMerged4(insertPos, isMerged);
   } else {
-    rows.push(newData);
+    // Cek apakah menyisipkan ke nomor terhapus
+    const slotBox = document.getElementById('deletedSlotContainer');
+    const slotVal = document.getElementById('deletedSlotSelect').value;
+    if (slotBox.style.display !== 'none' && slotVal !== 'NEW' && slotVal !== '') {
+      const slotIdx = parseInt(slotVal, 10);
+      const targetNo = Number(newData.nomor);
+      let insertPos = rows.length;
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].nomor && !isNaN(rows[i].nomor) && Number(rows[i].nomor) > targetNo) {
+          insertPos = i;
+          break;
+        }
+      }
+      shiftUiMetaOnInsert(insertPos);
+      rows.splice(insertPos, 0, newData);
+      if (isMerged) setRowMerged4(insertPos, true);
+      uiMeta.deletedSlots.splice(slotIdx, 1);
+    } else {
+      const newIdx = rows.length;
+      rows.push(newData);
+      if (isMerged) setRowMerged4(newIdx, true);
+    }
   }
-  recalculateNumbers();
+
   persistUiMeta();
   callApi('syncRows', { rows }).then(loadData);
 }
 
-// PERINGATAN KHUSUS JIKA MENGHAPUS BARIS UTAMA HASIL GENERATE BULAN
+// HAPUS BARIS TANPA MENGGESER NOMOR LAIN & SIMPAN SLOT TERHAPUS
 function hapusRow(index) {
   const r = rows[index];
+  if (!r) return;
   const isGenerated = isRowGeneratedMain(index);
-  const tglLabel = formatTanggalLengkap(sanitizeText(r?.tanggal)) || `Baris #${index + 1}`;
+  const isParent = Boolean((r.nomor && String(r.nomor).trim() !== '') || (r.tanggal && String(r.tanggal).trim() !== ''));
+  const tglLabel = formatTanggalLengkap(sanitizeText(r.tanggal)) || `Baris #${index + 1}`;
 
   const pesan = isGenerated
-    ? `⚠️ PERINGATAN:\nBaris "${tglLabel}" adalah baris utama hasil Generate Bulan.\n\nMenghapus baris ini akan menghilangkan tanggal tersebut dari daftar bulan ini. Apakah Anda yakin tetap ingin menghapusnya?`
+    ? `⚠️ PERINGATAN:\nBaris No. ${r.nomor || '-'} (${tglLabel}) adalah baris utama hasil Generate Bulan.\n\nNomor lainnya tidak akan berubah, dan Anda tetap bisa mengembalikannya melalui tombol "➕ Baris Baru". Tetap hapus?`
     : `Apakah Anda yakin ingin menghapus baris ini?`;
 
   const judul = isGenerated ? "⚠️ Peringatan Hapus Baris Utama" : "Hapus Baris";
 
   showUiConfirm(pesan, () => {
-    setMsg("Menghapus...", "white"); 
+    setMsg("Menghapus...", "white");
+    if (isParent && r.nomor) {
+      const alreadySaved = uiMeta.deletedSlots.some(s => String(s.nomor) === String(r.nomor));
+      if (!alreadySaved) {
+        uiMeta.deletedSlots.push({
+          nomor: String(r.nomor),
+          tanggal: formatTanggalLengkap(sanitizeText(r.tanggal))
+        });
+      }
+    }
     shiftUiMetaOnDelete(index);
-    rows.splice(index, 1); 
-    recalculateNumbers();
+    rows.splice(index, 1);
     persistUiMeta();
     callApi('syncRows', { rows }).then(loadData);
   }, judul);
 }
 
 // =========================================================================
-// EXPORT EXCEL (.XLSX)
+// EXPORT EXCEL (.XLSX) DENGAN DUKUNGAN MERGE 4 KOLOM
 // =========================================================================
 function eksekusiExportExcel() {
   try {
@@ -1877,20 +2102,38 @@ function eksekusiExportExcel() {
       ["NO", "HARI/TANGGAL", "PUKUL", "URAIAN KEGIATAN", "JUMLAH REALISASI BUKTI DUKUNG", "LINK BUKTI DUKUNG", "KETERANGAN"]
     ];
 
-    (rows || []).forEach(r => {
-      wsData.push([
-        sanitizeText(r.nomor),
-        formatTanggalLengkap(sanitizeText(r.tanggal)),
-        sanitizeText(r.pukul),
-        sanitizeText(r.uraian),
-        sanitizeText(r.jumlah),
-        (r.link || '').trim(),
-        sanitizeText(r.keterangan)
-      ]);
+    const merges = [];
+    const startRowOffset = wsData.length;
+
+    (rows || []).forEach((r, idx) => {
+      if (isRowMerged4(idx)) {
+        wsData.push([
+          sanitizeText(r.nomor),
+          formatTanggalLengkap(sanitizeText(r.tanggal)),
+          sanitizeText(r.pukul),
+          sanitizeText(r.uraian),
+          '', '', ''
+        ]);
+        merges.push({
+          s: { r: startRowOffset + idx, c: 3 },
+          e: { r: startRowOffset + idx, c: 6 }
+        });
+      } else {
+        wsData.push([
+          sanitizeText(r.nomor),
+          formatTanggalLengkap(sanitizeText(r.tanggal)),
+          sanitizeText(r.pukul),
+          sanitizeText(r.uraian),
+          sanitizeText(r.jumlah),
+          (r.link || '').trim(),
+          sanitizeText(r.keterangan)
+        ]);
+      }
     });
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(wsData);
+    if (merges.length) ws['!merges'] = merges;
     ws['!cols'] = [
       { wch: 6 },
       { wch: 26 },
@@ -1911,7 +2154,7 @@ function eksekusiExportExcel() {
 }
 
 // =========================================================================
-// BAGIAN PREVIEW & PRINT PDF (TIDAK DISENTUH / TETAP SESUAI VERSI SEMPURNA)
+// BAGIAN PREVIEW & PRINT PDF (TATANAN TETAP UTUH + DUKUNGAN MERGE 4 KOLOM)
 // =========================================================================
 function buildLkhPreviewHtml() {
   let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
@@ -1949,15 +2192,23 @@ function buildLkhPreviewHtml() {
         rowsHtml += `<td rowspan="${rowspan}">${escapeHtml(sanitizeText(r.nomor))}</td>`;
         rowsHtml += `<td rowspan="${rowspan}">${escapeHtml(formatTanggalLengkap(sanitizeText(r.tanggal)))}</td>`;
       }
-      const linkVal = (r.link || '').trim();
-      const linkHtml = linkVal ? `<a href="${escapeHtml(linkVal)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
-      rowsHtml += `
-        <td>${escapeHtml(sanitizeText(r.pukul))}</td>
-        <td>${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td>
-        <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
-        <td>${linkHtml}</td>
-        <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
-      </tr>`;
+
+      if (isRowMerged4(i)) {
+        rowsHtml += `
+          <td>${escapeHtml(sanitizeText(r.pukul))}</td>
+          <td colspan="4">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td>
+        </tr>`;
+      } else {
+        const linkVal = (r.link || '').trim();
+        const linkHtml = linkVal ? `<a href="${escapeHtml(linkVal)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
+        rowsHtml += `
+          <td>${escapeHtml(sanitizeText(r.pukul))}</td>
+          <td>${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td>
+          <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
+          <td>${linkHtml}</td>
+          <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
+        </tr>`;
+      }
     }
   }
 
@@ -2082,10 +2333,14 @@ function buildJsPdfDocument() {
       rowData.push({ content: formatTanggalLengkap(sanitizeText(r.tanggal)), rowSpan: rowspan });
     }
     rowData.push(sanitizeText(r.pukul));
-    rowData.push(sanitizeText(r.uraian));
-    rowData.push(sanitizeText(r.jumlah));
-    rowData.push((r.link || '').trim());
-    rowData.push(sanitizeText(r.keterangan));
+    if (isRowMerged4(i)) {
+      rowData.push({ content: sanitizeText(r.uraian), colSpan: 4, styles: { halign: 'center', valign: 'middle' } });
+    } else {
+      rowData.push(sanitizeText(r.uraian));
+      rowData.push(sanitizeText(r.jumlah));
+      rowData.push((r.link || '').trim());
+      rowData.push(sanitizeText(r.keterangan));
+    }
     tableBody.push(rowData);
   }
 
@@ -2304,6 +2559,7 @@ async function checkPublicPreviewMode() {
     }
     profile = data.profile;
     rows = data.rows || [];
+    loadUiMetaState();
     document.getElementById('pubHeaderTitle').textContent = `Preview LKH: ${sanitizeText(profile.nama || profile.username)} (${sanitizeText(profile.bulanLaporan)})`;
     document.getElementById('publicPreviewContainer').innerHTML = buildLkhPreviewHtml();
     pdfDocInstance = buildJsPdfDocument();
