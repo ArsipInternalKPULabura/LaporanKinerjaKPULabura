@@ -121,8 +121,8 @@
     .durasi-ok { background: rgba(3, 218, 198, 0.15); color: var(--success); border: 1px solid rgba(3, 218, 198, 0.4); }
     .durasi-kurang { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.4); }
     
-    .action-group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } 
-    .action-group button { padding: 8px 10px; font-size: 11px; flex: 1; }
+    .action-group { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; } 
+    .action-group button { padding: 7px 8px; font-size: 11px; flex: 1; min-width: 30px; }
     
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 99; } 
     .modal.show { display: flex; }
@@ -132,6 +132,12 @@
     .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 8px; color: #9e9e9e; }
     #mainScreen { display: none; }
     #publicPreviewScreen { display: none; min-height: 100vh; padding: 20px 12px; background: #121212; }
+
+    /* WARNA & MERGE CONTROLS */
+    .color-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #262626; padding: 8px 12px; border-radius: 8px; border: 1px solid #3f3f3f; margin-bottom: 8px; }
+    .color-row input[type="color"] { width: 42px; height: 32px; padding: 2px; border-radius: 6px; border: 1px solid #555; background: #161616; cursor: pointer; flex-shrink: 0; }
+    .merge-tag { display: inline-flex; align-items: center; gap: 6px; background: rgba(59,130,246,0.2); border: 1px solid var(--primary); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 12px; margin: 3px; }
+    .merge-tag button { padding: 2px 6px; font-size: 10px; border-radius: 999px; background: var(--danger); color: #000; }
 
     /* TTD RESET BAR */
     .ttd-control-row { display: flex; gap: 6px; align-items: center; }
@@ -205,10 +211,10 @@
       .toolbar button { padding: 8px 6px; font-size: 11px; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
       .sub-toolbar { padding: 8px; gap: 6px; margin-bottom: 6px; flex-direction: column; align-items: stretch; }
-      .sub-toolbar-left { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+      .sub-toolbar-left { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; flex-wrap: wrap; }
       .sub-toolbar-right { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
       .progress-badge { font-size: 11px; padding: 5px 9px; }
-      .sub-toolbar button { padding: 6px 10px !important; font-size: 11px !important; }
+      .sub-toolbar button { padding: 6px 8px !important; font-size: 11px !important; }
       .sub-toolbar select { width: 100% !important; padding: 7px 6px !important; font-size: 11px !important; }
 
       .mobile-tap-hint { display: block; }
@@ -362,11 +368,14 @@
       </div>
     </div>
 
-    <!-- SUB-TOOLBAR: PROGRES, FILTER KOSONG, HARI INI, PAGINASI -->
+    <!-- SUB-TOOLBAR: PROGRES, WARNA KOLOM, HARI INI, FILTER, PAGINASI -->
     <div class="sub-toolbar">
       <div class="sub-toolbar-group sub-toolbar-left">
         <span id="progressBadge" class="progress-badge">Terisi: 0 / 0 Hari</span>
-        <button class="secondary" style="padding:7px 11px; font-size:12px;" onclick="lompatKeHariIni()">📍 Hari Ini</button>
+        <div style="display:flex; gap:6px;">
+          <button class="secondary" style="padding:7px 11px; font-size:12px;" onclick="lompatKeHariIni()">📍 Hari Ini</button>
+          <button id="btnWarnaKolom" class="secondary" style="padding:7px 11px; font-size:12px;" onclick="openColColorModal()">🎨 Warna Kolom</button>
+        </div>
       </div>
       <div class="sub-toolbar-group sub-toolbar-right">
         <select id="selFilterStatus" onchange="currentPage=1; renderRowsUI()" style="width:auto; padding:8px 10px; font-size:12px; border-radius:8px;">
@@ -386,7 +395,7 @@
     </div>
     
     <div class="status" id="statusMsg"></div>
-    <div class="mobile-tap-hint">💡 Ketuk baris kegiatan pada tabel untuk Edit, Tambah Lanjutan, atau Hapus (khusus baris tambahan).</div>
+    <div class="mobile-tap-hint">💡 Ketuk baris kegiatan pada tabel untuk Edit, Tambah Lanjutan, Format/Merge, atau Hapus.</div>
     <div class="table-container">
       <table id="lhkTable">
         <thead>
@@ -398,7 +407,7 @@
             <th width="120">JUMLAH REALISASI<br>BUKTI DUKUNG</th>
             <th width="80">LINK BUKTI DUKUNG</th>
             <th width="100">KETERANGAN</th>
-            <th class="col-aksi" width="135">AKSI</th>
+            <th class="col-aksi" width="155">AKSI</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -414,6 +423,73 @@
     <h3 id="mobileActionTitle" style="margin: 0 0 6px; font-size: 16px; color: #fff;">Pilih Aksi Baris</h3>
     <p id="mobileActionSub" style="margin: 0 0 18px; font-size: 12px; color: #aaa;"></p>
     <div id="mobileActionBtns" style="display: flex; flex-direction: column; gap: 10px;"></div>
+  </div>
+</div>
+
+<!-- MODAL WARNA KOLOM TABEL -->
+<div class="modal" id="modalColColor" style="z-index: 108;">
+  <div class="dialog" style="max-width: 460px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="margin:0; font-size:19px;">🎨 Warna Setiap Kolom</h2>
+      <button class="danger" style="padding:6px 12px;" onclick="closeModal('modalColColor')">✖</button>
+    </div>
+    <p style="color:#bbb; font-size:12px; margin-top:0; margin-bottom:14px;">
+      Pilih warna latar belakang untuk masing-masing kolom pada tabel kerja Anda (tidak mengubah hasil cetak PDF).
+    </p>
+    <div id="colColorList"></div>
+    <div style="display:flex; justify-content:space-between; gap:10px; margin-top:18px;">
+      <button class="danger" onclick="resetAllColColors()">🗑️ Reset Semua</button>
+      <button class="primary" onclick="closeModal('modalColColor')">✅ Selesai</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL FORMAT BARIS (MERGE CELL BEBAS & WARNA SEL BARIS) -->
+<div class="modal" id="modalRowFormat" style="z-index: 108;">
+  <div class="dialog" style="max-width: 500px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0; font-size:19px;">🎨 Merge Cell & Warna Baris</h2>
+      <button class="danger" style="padding:6px 12px;" onclick="closeModal('modalRowFormat')">✖</button>
+    </div>
+    <p id="rowFormatInfo" style="color:#bbb; font-size:12px; margin-top:0; margin-bottom:14px;"></p>
+
+    <div style="background:#181818; border:1px solid #333; border-radius:12px; padding:14px; margin-bottom:14px;">
+      <div style="font-weight:bold; font-size:13px; color:#fff; margin-bottom:8px;">🔗 Merge Cell Bebas (Baris Ini)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div>
+          <label style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Dari Kolom:</label>
+          <select id="mergeStartCol" style="padding:8px; font-size:12px;">
+            <option value="0">PUKUL</option>
+            <option value="1">URAIAN KEGIATAN</option>
+            <option value="2">JUMLAH REALISASI</option>
+            <option value="3">LINK BUKTI DUKUNG</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Sampai Kolom:</label>
+          <select id="mergeEndCol" style="padding:8px; font-size:12px;">
+            <option value="1">URAIAN KEGIATAN</option>
+            <option value="2">JUMLAH REALISASI</option>
+            <option value="3">LINK BUKTI DUKUNG</option>
+            <option value="4">KETERANGAN</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="primary" style="flex:1; padding:9px; font-size:12px;" onclick="tambahMergeBaris()">🔗 Gabungkan Cell</button>
+        <button class="secondary" style="padding:9px; font-size:12px;" onclick="resetMergeBaris()">Reset Merge</button>
+      </div>
+      <div id="activeMergesList" style="margin-top:10px;"></div>
+    </div>
+
+    <div style="background:#181818; border:1px solid #333; border-radius:12px; padding:14px;">
+      <div style="font-weight:bold; font-size:13px; color:#fff; margin-bottom:8px;">🖌️ Warna Sel Khusus (Baris Ini)</div>
+      <div id="rowCellColorList"></div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+      <button class="success" onclick="closeModal('modalRowFormat')">✅ Selesai</button>
+    </div>
   </div>
 </div>
 
@@ -571,7 +647,7 @@
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalSettings')">Batal</button><button class="primary" onclick="saveSettings()">💾 SIMPAN PENGATURAN</button></div>
 </div></div>
 
-<!-- Modal Copy Kegiatan ke LKH Saya -->
+<!-- Modal Copy Kegiatan ke LKH Saya (TANPA MENIMPA TANGGAL ASLI TUJUAN) -->
 <div class="modal" id="modalCopyLkh">
   <div class="dialog" style="max-width: 520px;">
     <h2 style="margin-top:0; color:var(--primary);">📥 Copy Kegiatan ke LKH Saya</h2>
@@ -580,7 +656,7 @@
     <div class="field" style="margin-bottom:18px;">
       <label style="color:#fff;">Pilih Nomor Tujuan di Tabel LKH Anda:</label>
       <select id="copyTargetSelect"></select>
-      <small style="color:#888; display:block; margin-top:6px;">*Nomor urut asli pada tabel LKH Anda tetap utuh dan tidak akan berubah.</small>
+      <small style="color:var(--success); display:block; margin-top:6px;">*Nomor urut dan Hari/Tanggal asli pada baris tujuan Anda akan tetap utuh (tidak tertimpa).</small>
     </div>
 
     <div class="field">
@@ -592,7 +668,6 @@
         </div>
       </div>
       <div class="copy-col-grid">
-        <label class="copy-col-item"><input type="checkbox" id="chkCopyTanggal" checked> HARI / TANGGAL</label>
         <label class="copy-col-item"><input type="checkbox" id="chkCopyPukul" checked> PUKUL</label>
         <label class="copy-col-item"><input type="checkbox" id="chkCopyUraian" checked> URAIAN KEGIATAN</label>
         <label class="copy-col-item"><input type="checkbox" id="chkCopyJumlah" checked> JUMLAH REALISASI BUKTI DUKUNG</label>
@@ -707,7 +782,21 @@
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
 const SESSION_KEY = 'lkh_session_v1';
+const DATA_COL_KEYS = ['pukul', 'uraian', 'jumlah', 'link', 'keterangan'];
+const DATA_COL_LABELS = ['PUKUL', 'URAIAN KEGIATAN', 'JUMLAH REALISASI', 'LINK BUKTI DUKUNG', 'KETERANGAN'];
+const ALL_COL_DEFS = [
+  { key: 'nomor', label: 'NO' },
+  { key: 'tanggal', label: 'HARI / TANGGAL' },
+  { key: 'pukul', label: 'PUKUL' },
+  { key: 'uraian', label: 'URAIAN KEGIATAN' },
+  { key: 'jumlah', label: 'JUMLAH REALISASI' },
+  { key: 'link', label: 'LINK BUKTI DUKUNG' },
+  { key: 'keterangan', label: 'KETERANGAN' }
+];
+
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
+let uiMeta = { lockedIndexes: [], merges: {}, cellColors: {}, colColors: {} };
+let activeFormatRowIdx = null;
 let pdfDocInstance = null, targetSheetView = null; 
 let listAtasanDB = [], listBawahanSheets = []; 
 let currentPage = 1; 
@@ -746,6 +835,77 @@ function getCurrentMonthYearIndo() {
   const now = new Date();
   const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   return `${bulan[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+function getMetaStorageKey() {
+  const sheet = targetSheetView || profile.sheetName || cred.sheetName || 'default';
+  return `lkh_uimeta_${sheet}`;
+}
+
+function loadUiMetaState() {
+  let meta = profile.uiMeta;
+  if (!meta) {
+    try {
+      const raw = localStorage.getItem(getMetaStorageKey());
+      if (raw) meta = JSON.parse(raw);
+    } catch (e) {}
+  }
+  uiMeta = {
+    lockedIndexes: Array.isArray(meta?.lockedIndexes) ? meta.lockedIndexes : [],
+    merges: (meta && typeof meta.merges === 'object' && meta.merges) ? meta.merges : {},
+    cellColors: (meta && typeof meta.cellColors === 'object' && meta.cellColors) ? meta.cellColors : {},
+    colColors: (meta && typeof meta.colColors === 'object' && meta.colColors) ? meta.colColors : {}
+  };
+}
+
+function persistUiMeta() {
+  try { localStorage.setItem(getMetaStorageKey(), JSON.stringify(uiMeta)); } catch(e) {}
+  if (!targetSheetView) {
+    callApi('saveUiMeta', { uiMeta }).catch(() => {});
+  }
+}
+
+function shiftUiMetaOnInsert(insertAt) {
+  uiMeta.lockedIndexes = uiMeta.lockedIndexes.map(idx => idx >= insertAt ? idx + 1 : idx);
+  const newMerges = {};
+  Object.keys(uiMeta.merges).forEach(k => {
+    const n = Number(k);
+    newMerges[n >= insertAt ? n + 1 : n] = uiMeta.merges[k];
+  });
+  uiMeta.merges = newMerges;
+
+  const newCellColors = {};
+  Object.keys(uiMeta.cellColors).forEach(k => {
+    const n = Number(k);
+    newCellColors[n >= insertAt ? n + 1 : n] = uiMeta.cellColors[k];
+  });
+  uiMeta.cellColors = newCellColors;
+}
+
+function shiftUiMetaOnDelete(delIdx) {
+  uiMeta.lockedIndexes = uiMeta.lockedIndexes
+    .filter(idx => idx !== delIdx)
+    .map(idx => idx > delIdx ? idx - 1 : idx);
+
+  const newMerges = {};
+  Object.keys(uiMeta.merges).forEach(k => {
+    const n = Number(k);
+    if (n === delIdx) return;
+    newMerges[n > delIdx ? n - 1 : n] = uiMeta.merges[k];
+  });
+  uiMeta.merges = newMerges;
+
+  const newCellColors = {};
+  Object.keys(uiMeta.cellColors).forEach(k => {
+    const n = Number(k);
+    if (n === delIdx) return;
+    newCellColors[n > delIdx ? n - 1 : n] = uiMeta.cellColors[k];
+  });
+  uiMeta.cellColors = newCellColors;
+}
+
+function isRowLocked(index) {
+  return uiMeta.lockedIndexes.includes(index);
 }
 
 const HARI_LIBUR_NASIONAL = {
@@ -1008,6 +1168,7 @@ function loadData() {
   setMsg("Memuat data...", "white");
   callApi('initial').then(d => {
     profile = d.profile; rows = d.rows;
+    loadUiMetaState();
     document.getElementById('pNama').textContent = sanitizeText(profile.nama || profile.username); 
     document.getElementById('pJabatan').textContent = sanitizeText(profile.jabatan) || '-'; 
     
@@ -1019,13 +1180,16 @@ function loadData() {
     updateUIGdriveHero(); 
     
     const ownerBtns = document.getElementById('ownerToolbarBtns');
+    const btnWarna = document.getElementById('btnWarnaKolom');
     if(!targetSheetView) { 
       cekAdminBawahan(); 
       document.getElementById('pModeTampilan').textContent = "Data Anda Sendiri"; 
       if(ownerBtns) ownerBtns.style.display = '';
+      if(btnWarna) btnWarna.style.display = '';
     } else { 
       document.getElementById('pModeTampilan').textContent = `Melihat LKH: ${sanitizeText(profile.nama || profile.username)}`; 
       if(ownerBtns) ownerBtns.style.display = 'none';
+      if(btnWarna) btnWarna.style.display = 'none';
     }
     
     renderRowsUI(); setMsg("Data termuat.");
@@ -1058,7 +1222,6 @@ function setGdriveStatus(isSelesai) {
     }).catch(e => showUiAlert("Gagal memperbarui status: " + e, "Error"));
 }
 
-// MENAMPILKAN PANEL PIMPINAN ATAU PANEL REKAN SATU UNIT KERJA
 function cekAdminBawahan() {
   callApi('getBawahan').then(d => {
     const panel = document.getElementById('adminPanel'); 
@@ -1137,7 +1300,171 @@ function isGroupFilled(g) {
   return g.children.some(c => sanitizeText(c.uraian) || sanitizeText(c.pukul));
 }
 
-// MENANGANI KETUKAN BARIS DI MOBILE (BARIS UTAMA TIDAK BISA DIHAPUS)
+// =========================================================================
+// FITUR WARNA KOLOM & MERGE CELL BEBAS PER BARIS
+// =========================================================================
+function openColColorModal() {
+  if (targetSheetView) return;
+  const container = document.getElementById('colColorList');
+  let html = '';
+  ALL_COL_DEFS.forEach(c => {
+    const val = uiMeta.colColors[c.key] || '#252525';
+    const hasCustom = Boolean(uiMeta.colColors[c.key]);
+    html += `
+      <div class="color-row">
+        <span style="font-size:13px; font-weight:600; color:#fff;">${c.label}</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="color" value="${val}" onchange="setColColor('${c.key}', this.value)">
+          <button type="button" class="secondary" style="padding:5px 8px; font-size:11px; opacity:${hasCustom ? 1 : 0.45};" onclick="setColColor('${c.key}', '')">Reset</button>
+        </div>
+      </div>`;
+  });
+  container.innerHTML = html;
+  document.getElementById('modalColColor').classList.add('show');
+}
+
+function setColColor(colKey, colorVal) {
+  if (colorVal) uiMeta.colColors[colKey] = colorVal;
+  else delete uiMeta.colColors[colKey];
+  persistUiMeta();
+  renderRowsUI();
+  if (document.getElementById('modalColColor').classList.contains('show')) openColColorModal();
+}
+
+function resetAllColColors() {
+  uiMeta.colColors = {};
+  persistUiMeta();
+  renderRowsUI();
+  openColColorModal();
+}
+
+function openRowFormatModal(rowIndex) {
+  if (targetSheetView) return;
+  activeFormatRowIdx = rowIndex;
+  const r = rows[rowIndex];
+  if (!r) return;
+  document.getElementById('rowFormatInfo').textContent = `Baris #${rowIndex + 1} (${formatTanggalLengkap(sanitizeText(r.tanggal)) || 'Baris Lanjutan'})`;
+  renderActiveMergesUI();
+  renderRowCellColorsUI();
+  document.getElementById('modalRowFormat').classList.add('show');
+}
+
+function renderActiveMergesUI() {
+  const listEl = document.getElementById('activeMergesList');
+  const merges = uiMeta.merges[activeFormatRowIdx] || [];
+  if (!merges.length) {
+    listEl.innerHTML = '<small style="color:#888;">Belum ada cell yang di-merge pada baris ini.</small>';
+    return;
+  }
+  listEl.innerHTML = merges.map((m, i) => `
+    <span class="merge-tag">
+      ${DATA_COL_LABELS[m.start]} ➔ ${DATA_COL_LABELS[m.end]}
+      <button type="button" onclick="hapusMergeBaris(${i})">✖</button>
+    </span>
+  `).join('');
+}
+
+function tambahMergeBaris() {
+  const s = parseInt(document.getElementById('mergeStartCol').value, 10);
+  const e = parseInt(document.getElementById('mergeEndCol').value, 10);
+  if (e <= s) return showUiAlert("Kolom akhir harus berada di sebelah kanan kolom awal!");
+
+  let merges = uiMeta.merges[activeFormatRowIdx] || [];
+  // Hapus merge lama yang tumpang tindih
+  merges = merges.filter(m => (e < m.start || s > m.end));
+  merges.push({ start: s, end: e });
+  merges.sort((a, b) => a.start - b.start);
+  uiMeta.merges[activeFormatRowIdx] = merges;
+
+  persistUiMeta();
+  renderActiveMergesUI();
+  renderRowsUI();
+}
+
+function hapusMergeBaris(mergeIdx) {
+  let merges = uiMeta.merges[activeFormatRowIdx] || [];
+  merges.splice(mergeIdx, 1);
+  if (merges.length) uiMeta.merges[activeFormatRowIdx] = merges;
+  else delete uiMeta.merges[activeFormatRowIdx];
+  persistUiMeta();
+  renderActiveMergesUI();
+  renderRowsUI();
+}
+
+function resetMergeBaris() {
+  delete uiMeta.merges[activeFormatRowIdx];
+  persistUiMeta();
+  renderActiveMergesUI();
+  renderRowsUI();
+}
+
+function renderRowCellColorsUI() {
+  const el = document.getElementById('rowCellColorList');
+  const rowColors = uiMeta.cellColors[activeFormatRowIdx] || {};
+  let html = '';
+  DATA_COL_KEYS.forEach((key, i) => {
+    const val = rowColors[key] || uiMeta.colColors[key] || '#252525';
+    const hasCustom = Boolean(rowColors[key]);
+    html += `
+      <div class="color-row">
+        <span style="font-size:12px; color:#ddd;">${DATA_COL_LABELS[i]}</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="color" value="${val}" onchange="setRowCellColor('${key}', this.value)">
+          <button type="button" class="secondary" style="padding:4px 8px; font-size:11px; opacity:${hasCustom ? 1 : 0.45};" onclick="setRowCellColor('${key}', '')">Reset</button>
+        </div>
+      </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function setRowCellColor(colKey, colorVal) {
+  if (!uiMeta.cellColors[activeFormatRowIdx]) uiMeta.cellColors[activeFormatRowIdx] = {};
+  if (colorVal) uiMeta.cellColors[activeFormatRowIdx][colKey] = colorVal;
+  else delete uiMeta.cellColors[activeFormatRowIdx][colKey];
+  if (Object.keys(uiMeta.cellColors[activeFormatRowIdx]).length === 0) {
+    delete uiMeta.cellColors[activeFormatRowIdx];
+  }
+  persistUiMeta();
+  renderRowCellColorsUI();
+  renderRowsUI();
+}
+
+function getCellBgStyle(rowIndex, colKey) {
+  const cellBg = (uiMeta.cellColors[rowIndex] && uiMeta.cellColors[rowIndex][colKey]) || uiMeta.colColors[colKey] || '';
+  return cellBg ? `background:${cellBg};` : '';
+}
+
+function buildDataCellsHtml(rowObj, rowIndex) {
+  const merges = uiMeta.merges[rowIndex] || [];
+  const rawContents = [
+    escapeHtml(sanitizeText(rowObj.pukul)),
+    escapeHtml(sanitizeText(rowObj.uraian)).replace(/\n/g, '<br>'),
+    escapeHtml(sanitizeText(rowObj.jumlah)),
+    rowObj.link ? '<a href="' + escapeHtml(rowObj.link) + '" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>' : '',
+    escapeHtml(sanitizeText(rowObj.keterangan))
+  ];
+
+  let html = '';
+  for (let c = 0; c < 5; c++) {
+    const mergeRule = merges.find(m => m.start === c);
+    if (mergeRule) {
+      const span = (mergeRule.end - mergeRule.start) + 1;
+      const combined = [];
+      for (let k = mergeRule.start; k <= mergeRule.end; k++) {
+        if (rawContents[k] && rawContents[k].trim() !== '') combined.push(rawContents[k]);
+      }
+      const bgStyle = getCellBgStyle(rowIndex, DATA_COL_KEYS[c]);
+      html += `<td colspan="${span}" style="text-align:center; ${bgStyle}">${combined.join('<br>')}</td>`;
+      c = mergeRule.end;
+    } else {
+      const bgStyle = getCellBgStyle(rowIndex, DATA_COL_KEYS[c]);
+      html += `<td style="text-align:center; ${bgStyle}">${rawContents[c]}</td>`;
+    }
+  }
+  return html;
+}
+
+// MENANGANI KETUKAN BARIS DI MOBILE
 function handleRowTap(event, rowIndex) {
   if (window.innerWidth > 768) return;
   if (event.target.closest('a') || event.target.closest('button')) return;
@@ -1145,7 +1472,7 @@ function handleRowTap(event, rowIndex) {
   const r = rows[rowIndex];
   if (!r) return;
 
-  const isMainRow = Boolean((r.nomor && String(r.nomor).trim() !== '') || (r.tanggal && String(r.tanggal).trim() !== ''));
+  const locked = isRowLocked(rowIndex);
 
   let parentTgl = r.tanggal;
   let parentNo = r.nomor;
@@ -1172,10 +1499,11 @@ function handleRowTap(event, rowIndex) {
       <button class="secondary" style="padding:11px;" onclick="closeModal('modalMobileAction')">Batal</button>
     `;
   } else {
-    const deleteBtnHtml = isMainRow ? '' : `<button class="danger" style="padding:12px;" onclick="closeModal('modalMobileAction'); hapusRow(${rowIndex})">🗑️ Hapus Baris Tambahan</button>`;
+    const deleteBtnHtml = locked ? '' : `<button class="danger" style="padding:12px;" onclick="closeModal('modalMobileAction'); hapusRow(${rowIndex})">🗑️ Hapus Baris</button>`;
     btnContainer.innerHTML = `
       <button class="primary" style="padding:12px;" onclick="closeModal('modalMobileAction'); openEdit(${rowIndex})">✏️ Edit Kegiatan</button>
       <button class="info" style="padding:12px;" onclick="closeModal('modalMobileAction'); addLanjutan(${rowIndex})">➕ Tambah Lanjutan</button>
+      <button class="warning" style="padding:12px;" onclick="closeModal('modalMobileAction'); openRowFormatModal(${rowIndex})">🎨 Merge Cell & Warna</button>
       ${deleteBtnHtml}
       <button class="secondary" style="padding:11px;" onclick="closeModal('modalMobileAction')">Batal</button>
     `;
@@ -1217,6 +1545,9 @@ function renderRowsUI() {
 
   let displayGroups = limitPerPage === 0 ? groups : groups.slice((currentPage - 1) * limitPerPage, currentPage * limitPerPage);
 
+  const noBgStyle = uiMeta.colColors.nomor ? `background:${uiMeta.colColors.nomor};` : '';
+  const tglBgStyle = uiMeta.colColors.tanggal ? `background:${uiMeta.colColors.tanggal};` : '';
+
   let html = '';
   displayGroups.forEach(g => {
       let rowspan = 1 + g.children.length;
@@ -1224,47 +1555,38 @@ function renderRowsUI() {
       g.children.forEach(c => { totalMenit += hitungMenitPukul(c.pukul); });
       const durasiHtml = formatDurasiBadge(totalMenit);
       
-      // BARIS UTAMA TIDAK ADA TOMBOL HAPUS (HANYA EDIT & TAMBAH LANJUTAN)
       let parentAksi = '';
       if(isViewingOther) {
           parentAksi = `<div class="action-group"><button class="success" onclick="openCopyModal(${g.index})">📥 Copy</button></div>`;
       } else {
-          parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})" title="Edit Kegiatan">✏️</button><button class="primary" onclick="addLanjutan(${g.index})" title="Tambah Lanjutan">➕</button></div>`;
+          const delBtn = isRowLocked(g.index) ? '' : `<button class="danger" onclick="hapusRow(${g.index})" title="Hapus Baris Baru">🗑️</button>`;
+          parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})" title="Edit">✏️</button><button class="primary" onclick="addLanjutan(${g.index})" title="Tambah Lanjutan">➕</button><button class="warning" onclick="openRowFormatModal(${g.index})" title="Merge & Warna">🎨</button>${delBtn}</div>`;
       }
 
       const tglFull = formatTanggalLengkap(sanitizeText(g.parent.tanggal));
       const tglShort = formatTanggalSingkatMobile(sanitizeText(g.parent.tanggal));
 
       html += `<tr id="row-idx-${g.index}" onclick="handleRowTap(event, ${g.index})">
-        <td class="col-no" rowspan="${rowspan}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
-        <td class="col-tgl" rowspan="${rowspan}" style="font-weight:bold; text-align:center;">
+        <td class="col-no" rowspan="${rowspan}" style="${noBgStyle}">${escapeHtml(sanitizeText(g.parent.nomor))}</td>
+        <td class="col-tgl" rowspan="${rowspan}" style="font-weight:bold; text-align:center; ${tglBgStyle}">
           <div class="tgl-desktop">${escapeHtml(tglFull)}</div>
           <div class="tgl-mobile">${escapeHtml(tglShort)}</div>
           ${durasiHtml}
         </td>
-        <td>${escapeHtml(sanitizeText(g.parent.pukul))}</td>
-        <td style="text-align:center;">${escapeHtml(sanitizeText(g.parent.uraian)).replace(/\n/g,'<br>')}</td>
-        <td>${escapeHtml(sanitizeText(g.parent.jumlah))}</td>
-        <td>${g.parent.link?'<a href="'+escapeHtml(g.parent.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
-        <td>${escapeHtml(sanitizeText(g.parent.keterangan))}</td>
+        ${buildDataCellsHtml(g.parent, g.index)}
         <td class="col-aksi">${parentAksi}</td>
       </tr>`;
       
-      // BARIS TAMBAHAN / LANJUTAN MEMILIKI TOMBOL HAPUS
       g.children.forEach(c => {
          let childAksi = '';
          if(isViewingOther) {
              childAksi = `<div class="action-group"><button class="success" onclick="openCopyModal(${c.index})">📥 Copy</button></div>`;
          } else {
-             childAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${c.index})" title="Edit">✏️</button><button class="primary" onclick="addLanjutan(${c.index})" title="Tambah Lanjutan">➕</button><button class="danger" onclick="hapusRow(${c.index})" title="Hapus Baris Tambahan">🗑️</button></div>`;
+             childAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${c.index})" title="Edit">✏️</button><button class="primary" onclick="addLanjutan(${c.index})" title="Tambah Lanjutan">➕</button><button class="warning" onclick="openRowFormatModal(${c.index})" title="Merge & Warna">🎨</button><button class="danger" onclick="hapusRow(${c.index})" title="Hapus Baris Lanjutan">🗑️</button></div>`;
          }
           
          html += `<tr id="row-idx-${c.index}" onclick="handleRowTap(event, ${c.index})">
-            <td>${escapeHtml(sanitizeText(c.pukul))}</td>
-            <td style="text-align:center;">${escapeHtml(sanitizeText(c.uraian)).replace(/\n/g,'<br>')}</td>
-            <td>${escapeHtml(sanitizeText(c.jumlah))}</td>
-            <td>${c.link?'<a href="'+escapeHtml(c.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
-            <td>${escapeHtml(sanitizeText(c.keterangan))}</td>
+            ${buildDataCellsHtml(c, c.index)}
             <td class="col-aksi">${childAksi}</td>
          </tr>`;
       });
@@ -1416,6 +1738,7 @@ function eksekusiBulkFill() {
       while (insertPos < rows.length && !rows[insertPos].nomor && !rows[insertPos].tanggal) {
         insertPos++;
       }
+      shiftUiMetaOnInsert(insertPos);
       rows.splice(insertPos, 0, {
         nomor: '',
         tanggal: '',
@@ -1429,6 +1752,7 @@ function eksekusiBulkFill() {
   });
 
   recalculateNumbers();
+  persistUiMeta();
   callApi('syncRows', { rows }).then(() => {
     loadData();
     showUiAlert(`Kegiatan berhasil diterapkan ke ${selectedIndexes.length} hari terpilih.`, "Berhasil");
@@ -1436,7 +1760,7 @@ function eksekusiBulkFill() {
 }
 
 function toggleAllCopyCols(status) {
-  ['chkCopyTanggal','chkCopyPukul','chkCopyUraian','chkCopyJumlah','chkCopyLink','chkCopyKeterangan'].forEach(id => {
+  ['chkCopyPukul','chkCopyUraian','chkCopyJumlah','chkCopyLink','chkCopyKeterangan'].forEach(id => {
     document.getElementById(id).checked = status;
   });
 }
@@ -1486,15 +1810,15 @@ async function openCopyModal(rowIndex) {
   }
 }
 
+// COPY KEGIATAN TANPA PERNAH MERUSAK / MENIMPA TANGGAL UTAMA TUJUAN
 async function eksekusiCopyKeLkhSaya() {
-  const cTgl = document.getElementById('chkCopyTanggal').checked;
   const cPukul = document.getElementById('chkCopyPukul').checked;
   const cUraian = document.getElementById('chkCopyUraian').checked;
   const cJumlah = document.getElementById('chkCopyJumlah').checked;
   const cLink = document.getElementById('chkCopyLink').checked;
   const cKet = document.getElementById('chkCopyKeterangan').checked;
 
-  if (!cTgl && !cPukul && !cUraian && !cJumlah && !cLink && !cKet) {
+  if (!cPukul && !cUraian && !cJumlah && !cLink && !cKet) {
     return showUiAlert("Pilih minimal satu kolom yang ingin di-copy!");
   }
 
@@ -1519,7 +1843,7 @@ async function eksekusiCopyKeLkhSaya() {
       myRows.forEach(r => { if (r.nomor && !isNaN(r.nomor)) maxNum = Math.max(maxNum, Number(r.nomor)); });
       myRows.push({
         nomor: String(maxNum + 1),
-        tanggal: cTgl ? formatTanggalLengkap(srcTanggal) : '',
+        tanggal: formatTanggalLengkap(srcTanggal),
         pukul: cPukul ? (srcRow.pukul || '') : '',
         uraian: cUraian ? (srcRow.uraian || '') : '',
         jumlah: cJumlah ? (srcRow.jumlah || '') : '',
@@ -1527,9 +1851,9 @@ async function eksekusiCopyKeLkhSaya() {
         keterangan: cKet ? (srcRow.keterangan || '') : ''
       });
     } else {
-      const targetIdx = parseInt(targetVal);
+      const targetIdx = parseInt(targetVal, 10);
       if (myRows[targetIdx]) {
-        if (cTgl) myRows[targetIdx].tanggal = formatTanggalLengkap(srcTanggal);
+        // Tanggal & Nomor asli milik baris tujuan TIDAK diubah sama sekali
         if (cPukul) myRows[targetIdx].pukul = srcRow.pukul || '';
         if (cUraian) myRows[targetIdx].uraian = srcRow.uraian || '';
         if (cJumlah) myRows[targetIdx].jumlah = srcRow.jumlah || '';
@@ -1544,7 +1868,7 @@ async function eksekusiCopyKeLkhSaya() {
     });
 
     setMsg("Data berhasil disalin ke LKH Anda.", "var(--success)");
-    showUiAlert("Kegiatan terpilih berhasil disalin ke tabel LKH Anda tanpa mengubah nomor urut asli Anda.", "Copy Berhasil");
+    showUiAlert("Kegiatan terpilih berhasil disalin ke tabel LKH Anda tanpa mengubah nomor maupun tanggal asli Anda.", "Copy Berhasil");
   } catch (e) {
     showUiAlert("Gagal menyalin data: " + e, "Error");
     setMsg("Gagal copy.", "var(--danger)");
@@ -1698,6 +2022,12 @@ function generateBulan() {
     }
     rows = newRows; 
     currentPage = 1;
+    // Kunci semua baris utama hasil Generate Bulan agar tidak bisa dihapus lewat tombol aksi
+    uiMeta.lockedIndexes = newRows.map((_, i) => i);
+    uiMeta.merges = {};
+    uiMeta.cellColors = {};
+    persistUiMeta();
+
     setMsg("Membersihkan data lama & menyimpan bulan baru ke Supabase...", "var(--warning)"); 
     callApi('syncRows', { rows: newRows, isGenerateReset: true })
       .then(() => {
@@ -1801,22 +2131,33 @@ function saveRow() {
     link: document.getElementById('link').value.trim(),
     keterangan: sanitizeText(document.getElementById('keterangan').value)
   };
-  if(index !== '') rows[index] = newData; else if(insertAfterVal !== '') rows.splice(Number(insertAfterVal) + 1, 0, newData); else rows.push(newData);
+  if(index !== '') {
+    rows[index] = newData;
+  } else if(insertAfterVal !== '') {
+    const insertPos = Number(insertAfterVal) + 1;
+    shiftUiMetaOnInsert(insertPos);
+    rows.splice(insertPos, 0, newData);
+  } else {
+    // Baris Baru (openAdd) tidak masuk lockedIndexes sehingga bisa dihapus
+    rows.push(newData);
+  }
   recalculateNumbers();
+  persistUiMeta();
   callApi('syncRows', { rows }).then(loadData);
 }
 
 function hapusRow(index) { 
-  const target = rows[index];
-  if (target && ((target.nomor && String(target.nomor).trim() !== '') || (target.tanggal && String(target.tanggal).trim() !== ''))) {
-    return showUiAlert("Baris utama tanggal tidak dapat dihapus. Hanya baris tambahan/lanjutan yang bisa dihapus.", "Tidak Diizinkan");
+  if (isRowLocked(index)) {
+    return showUiAlert("Baris utama hasil Generate Bulan tidak dapat dihapus. Hanya baris tambahan / Baris Baru yang bisa dihapus.", "Tidak Diizinkan");
   }
-  showUiConfirm("Apakah Anda yakin ingin menghapus baris tambahan ini?", () => {
+  showUiConfirm("Apakah Anda yakin ingin menghapus baris ini?", () => {
     setMsg("Menghapus...", "white"); 
+    shiftUiMetaOnDelete(index);
     rows.splice(index, 1); 
     recalculateNumbers();
+    persistUiMeta();
     callApi('syncRows', { rows }).then(loadData);
-  }, "Hapus Baris Tambahan");
+  }, "Hapus Baris");
 }
 
 // =========================================================================
