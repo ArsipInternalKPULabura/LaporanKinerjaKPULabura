@@ -155,7 +155,8 @@ export default async function handler(req, res) {
         nama: user?.nama || '', nip: user?.nip || '', jabatan: user?.jabatan || '', unitKerja: user?.unit_kerja || '',
         bulanLaporan: user?.bulan_laporan || 'Oktober 2026', username: user?.username || user.sheet_name,
         atasanTitle: user?.atasan_title || '', atasanName: user?.atasan_name || '', atasanNip: user?.atasan_nip || '',
-        ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || ''
+        ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || '',
+        uiMeta: user?.ui_meta || null
       };
 
       return res.json({ ok: true, profile, rows: dbRows || [] });
@@ -169,7 +170,7 @@ export default async function handler(req, res) {
       return res.json({ ok: true, isPublic: Boolean(isPublic), token, dbWarning: error ? error.message : null });
     }
 
-    // SIMPAN METADATA UI (KUNCI GENERATE, MERGE CELL, WARNA KOLOM)
+    // SIMPAN METADATA UI (BARIS GENERATE, SLOT TERHAPUS, MERGE 4 KOLOM)
     if (action === 'saveUiMeta') {
       const { uiMeta } = payload;
       const { error } = await supabase.from('users').update({ ui_meta: uiMeta }).eq('sheet_name', targetSheet);
@@ -313,6 +314,7 @@ export default async function handler(req, res) {
       return res.json({ ok: true });
     }
 
+    // SIMPAN BARIS (MEMPERTAHANKAN NOMOR ASLI TANPA MENGGESER NOMOR YANG TERHAPUS)
     if (action === 'syncRows') {
       const { rows, isGenerateReset } = payload;
       
@@ -324,12 +326,11 @@ export default async function handler(req, res) {
       }
 
       if (rows && rows.length > 0) {
-        let parentNoCounter = 1;
         const insertData = rows.map((r, i) => {
           const isParent = Boolean((r.nomor && String(r.nomor).trim() !== '') || (r.tanggal && String(r.tanggal).trim() !== ''));
           return {
             sheet_name: targetSheet,
-            nomor: isParent ? String(parentNoCounter++) : '',
+            nomor: isParent ? String(r.nomor || '').trim() : '',
             tanggal: r.tanggal || '',
             pukul: r.pukul || '',
             uraian: r.uraian || '',
