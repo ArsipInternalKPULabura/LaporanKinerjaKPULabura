@@ -13,6 +13,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
   <style>
     :root { --bg: #121212; --card: #1e1e1e; --text: #e0e0e0; --border: #3a3a3a; --primary: #3b82f6; --danger: #cf6679; --success: #03dac6; --warning: #f59e0b; --table-bg: #252525; }
@@ -20,16 +21,58 @@
     body { margin: 0; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text); }
     .wrap { max-width: 1200px; margin: auto; padding: 16px; }
     
-    #loginScreen { max-width: 450px; margin: 50px auto; background: var(--card); padding: 36px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid var(--border); }
-    .login-header { text-align: center; margin-bottom: 22px; }
-    .login-icon-box { width: 68px; height: 68px; margin: 0 auto 14px; background: rgba(59, 130, 246, 0.15); border: 1px solid var(--primary); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 32px; color: var(--primary); font-weight: bold; }
-    .login-header h2 { margin: 0; font-size: 16px; line-height: 1.5; color: #fff; font-weight: 700; }
-    .login-notes { margin-top: 20px; font-size: 12px; color: #aaa; background: #262626; padding: 14px; border-radius: 10px; line-height: 1.6; border: 1px solid #333; }
+    /* TAMPILAN LOGIN MODERN */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+      background: radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.22), transparent 45%),
+                  radial-gradient(circle at 85% 85%, rgba(3, 218, 198, 0.16), transparent 45%),
+                  #0f1117;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(26, 30, 40, 0.92);
+      backdrop-filter: blur(14px);
+      padding: 34px 30px;
+      border-radius: 24px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.06);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+    }
+    .login-header { text-align: center; margin-bottom: 24px; }
+    .login-icon-box {
+      width: 68px; height: 68px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; color: #fff; font-weight: 800; letter-spacing: 1px;
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+    }
+    .login-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--success);
+      background: rgba(3, 218, 198, 0.12);
+      border: 1px solid rgba(3, 218, 198, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .login-header h2 { margin: 0; font-size: 16px; line-height: 1.5; color: #fff; font-weight: 800; }
+    .login-notes { margin-top: 20px; font-size: 12px; color: #9ca3af; background: rgba(15, 23, 42, 0.65); padding: 13px 14px; border-radius: 12px; line-height: 1.6; border: 1px solid rgba(255,255,255,0.07); }
 
     /* TAB LOGIN & DAFTAR */
-    .auth-tabs { display: flex; gap: 8px; background: #161616; padding: 6px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; }
-    .auth-tab-btn { flex: 1; padding: 10px 12px; border-radius: 8px; border: 0; background: transparent; color: #aaa; font-weight: 700; font-size: 13px; cursor: pointer; transition: all .2s; }
-    .auth-tab-btn.active { background: var(--primary); color: #fff; }
+    .auth-tabs { display: flex; gap: 6px; background: rgba(15, 23, 42, 0.85); padding: 5px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 20px; }
+    .auth-tab-btn { flex: 1; padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; color: #9ca3af; font-weight: 700; font-size: 13px; cursor: pointer; transition: all .2s; }
+    .auth-tab-btn.active { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35); }
+    .login-card input { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 14px; transition: border-color .2s, box-shadow .2s; }
+    .login-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
     
     .top-actions { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 12px; }
     .top-actions button { padding: 6px 12px; font-size: 11px; border-radius: 6px; }
@@ -55,6 +98,7 @@
     .success { background: var(--success); color: #000; }
     .warning { background: var(--warning); color: #000; }
     .info { background: #8b5cf6; color: #fff; }
+    .excel { background: #16a34a; color: #fff; }
     
     input, textarea, select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font: inherit; background: #2c2c2c; color: #fff; outline: none; }
     input:focus, textarea:focus, select:focus { border-color: var(--primary); }
@@ -145,6 +189,7 @@
        ============================================================ */
     @media (max-width: 768px) {
       .wrap { padding: 10px; }
+      .login-card { padding: 26px 20px; }
       .hero { padding: 16px 14px; border-radius: 14px; }
       h1 { font-size: 20px; }
       .meta { gap: 8px; margin-top: 12px; }
@@ -208,6 +253,7 @@
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button class="primary" onclick="eksekusiUnduhPdf()">⬇️ Unduh PDF</button>
+        <button class="excel" onclick="eksekusiExportExcel()">📊 Export Excel</button>
         <button class="secondary" onclick="window.location.href = '/'">🔒 Masuk Aplikasi</button>
       </div>
     </div>
@@ -217,64 +263,68 @@
   </div>
 </div>
 
-<!-- LAYAR LOGIN & PENDAFTARAN AKUN -->
+<!-- LAYAR LOGIN & PENDAFTARAN AKUN MODERN -->
 <div id="loginScreen">
-  <div class="login-header">
-    <h2>REKAP LAPORAN KINERJA<br>KOMISI PEMILIHAN UMUM<br>KABUPATEN LABUHANBATU UTARA</h2>
-  </div>
-
-  <div class="auth-tabs">
-    <button type="button" id="tabBtnLogin" class="auth-tab-btn active" onclick="switchAuthTab('login')">🔒 Masuk</button>
-    <button type="button" id="tabBtnRegister" class="auth-tab-btn" onclick="switchAuthTab('register')">📝 Daftar Akun</button>
-  </div>
-  
-  <!-- FORM LOGIN -->
-  <form id="formLogin" onsubmit="event.preventDefault(); doLogin();">
-    <div class="grid">
-      <div class="field full">
-        <label for="lSheet">Username / ID Pengguna</label>
-        <input id="lSheet" name="username" autocomplete="username" placeholder="Contoh: fredy" required>
-      </div>
-      <div class="field full">
-        <label for="lPass">Kode Akses Aplikasi</label>
-        <input type="password" id="lPass" name="password" autocomplete="current-password" placeholder="Masukkan kode akses" required>
-      </div>
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-icon-box">LKH</div>
+      <div class="login-badge">Portal Internal ASN</div>
+      <h2>REKAP LAPORAN KINERJA<br>KOMISI PEMILIHAN UMUM<br>KABUPATEN LABUHANBATU UTARA</h2>
     </div>
-    <button type="submit" class="primary" style="width:100%;margin-top:20px;padding:14px">🔒 MASUK PORTAL</button>
-  </form>
 
-  <!-- FORM DAFTAR AKUN MUDAH TANPA VERIFIKASI -->
-  <form id="formRegister" style="display:none;" onsubmit="event.preventDefault(); doRegister();">
-    <div class="grid">
-      <div class="field full">
-        <label for="rNama">Nama Lengkap</label>
-        <input id="rNama" placeholder="Contoh: Fredy Irawan Nasution" required>
-      </div>
-      <div class="field full">
-        <label for="rUser">Username (untuk login)</label>
-        <input id="rUser" placeholder="Contoh: fredy (tanpa spasi)" required oninput="this.value = this.value.toLowerCase().replace(/\s+/g, '')">
-      </div>
-      <div class="field full">
-        <label for="rPass">Buat Kode Akses (Password)</label>
-        <input type="password" id="rPass" placeholder="Minimal 4 karakter" required>
-      </div>
+    <div class="auth-tabs">
+      <button type="button" id="tabBtnLogin" class="auth-tab-btn active" onclick="switchAuthTab('login')">🔒 Masuk</button>
+      <button type="button" id="tabBtnRegister" class="auth-tab-btn" onclick="switchAuthTab('register')">📝 Daftar Akun</button>
     </div>
-    <button type="submit" class="success" style="width:100%;margin-top:20px;padding:14px">✅ DAFTAR & LANGSUNG MASUK</button>
-  </form>
-  
-  <div class="login-notes" id="authNotes">
-    <b>Panduan Pengguna:</b><br>
-    Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Sesi login akan tersimpan otomatis di perangkat ini.
+    
+    <!-- FORM LOGIN -->
+    <form id="formLogin" onsubmit="event.preventDefault(); doLogin();">
+      <div class="grid">
+        <div class="field full">
+          <label for="lSheet">👤 Username / ID Pengguna</label>
+          <input id="lSheet" name="username" autocomplete="username" placeholder="Contoh: fredy" required>
+        </div>
+        <div class="field full">
+          <label for="lPass">🔑 Kode Akses Aplikasi</label>
+          <input type="password" id="lPass" name="password" autocomplete="current-password" placeholder="Masukkan kode akses" required>
+        </div>
+      </div>
+      <button type="submit" class="primary" style="width:100%;margin-top:20px;padding:14px;border-radius:12px;font-size:14px;">🚀 MASUK PORTAL</button>
+    </form>
+
+    <!-- FORM DAFTAR AKUN MUDAH TANPA VERIFIKASI -->
+    <form id="formRegister" style="display:none;" onsubmit="event.preventDefault(); doRegister();">
+      <div class="grid">
+        <div class="field full">
+          <label for="rNama">🪪 Nama Lengkap</label>
+          <input id="rNama" placeholder="Contoh: Fredy Irawan Nasution" required>
+        </div>
+        <div class="field full">
+          <label for="rUser">👤 Username (untuk login)</label>
+          <input id="rUser" placeholder="Contoh: fredy (tanpa spasi)" required oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9._-]/g, '')">
+        </div>
+        <div class="field full">
+          <label for="rPass">🔑 Buat Kode Akses (Password)</label>
+          <input type="password" id="rPass" placeholder="Minimal 4 karakter" required>
+        </div>
+      </div>
+      <button type="submit" class="success" style="width:100%;margin-top:20px;padding:14px;border-radius:12px;font-size:14px;">✅ DAFTAR & LANGSUNG MASUK</button>
+    </form>
+    
+    <div class="login-notes" id="authNotes">
+      <b>Panduan Pengguna:</b><br>
+      Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Sesi login akan tersimpan otomatis di perangkat ini.
+    </div>
   </div>
 </div>
 
 <div class="wrap" id="mainScreen">
   <div id="adminPanel" style="display:none; background:#1f2937; padding:20px; border-radius:15px; margin-bottom:15px; border: 1px solid var(--primary);">
-    <h3 style="margin-top:0; color:#fff; font-size:16px;">🛡️ Panel Akses Pimpinan</h3>
+    <h3 id="panelAksesTitle" style="margin-top:0; color:#fff; font-size:16px;">🛡️ Panel Akses Pimpinan</h3>
     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-      <select id="bawahanSelect" style="flex:1; min-width:200px; padding:10px;"><option value="">-- Daftar Bawahan --</option></select>
+      <select id="bawahanSelect" style="flex:1; min-width:200px; padding:10px;"><option value="">-- Daftar Pegawai --</option></select>
       <button class="primary" onclick="lihatLhkBawahan()">👁️ Lihat LKH</button>
-      <button class="success" onclick="cekStatusUpload()">📊 Status Upload GDrive</button>
+      <button id="btnStatusGdrivePanel" class="success" onclick="cekStatusUpload()">📊 Status Upload GDrive</button>
       <button class="secondary" onclick="kembaliKeLhkSendiri()">🏠 LKH Saya</button>
     </div>
   </div>
@@ -308,7 +358,7 @@
       </div>
       <div class="toolbar-group toolbar-right">
         <button class="warning" onclick="openShareModal()">🔗 Bagikan Link</button>
-        <button class="success" onclick="previewPdf()">👁️ Preview & PDF</button>
+        <button class="success" onclick="previewPdf()">👁️ Preview & Export</button>
       </div>
     </div>
 
@@ -336,7 +386,7 @@
     </div>
     
     <div class="status" id="statusMsg"></div>
-    <div class="mobile-tap-hint">💡 Ketuk baris kegiatan pada tabel untuk Edit, Tambah Lanjutan, atau Hapus.</div>
+    <div class="mobile-tap-hint">💡 Ketuk baris kegiatan pada tabel untuk Edit, Tambah Lanjutan, atau Hapus (khusus baris tambahan).</div>
     <div class="table-container">
       <table id="lhkTable">
         <thead>
@@ -367,7 +417,7 @@
   </div>
 </div>
 
-<!-- Modal Form Edit/Tambah -->
+<!-- Modal Form Edit/Tambah (Uraian Kegiatan dipindahkan di atas Jumlah & Link) -->
 <div class="modal" id="modalForm"><div class="dialog">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
     <h2 id="modalTitle" style="margin:0;">Isi Kegiatan</h2>
@@ -392,6 +442,7 @@
         <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','16:30')">08:00 - 16:30</button>
       </div>
     </div>
+    <div class="field full"><label>Uraian Kegiatan</label><textarea id="uraian" rows="5" placeholder="Ketik uraian kegiatan..."></textarea></div>
     <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
       <input id="jumlah" placeholder="1 Kegiatan">
       <div class="preset-row">
@@ -402,12 +453,11 @@
     </div>
     <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="link"></div>
     <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
-    <div class="field full"><label>Uraian Kegiatan</label><textarea id="uraian" rows="5" placeholder="Ketik uraian kegiatan..."></textarea></div>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalForm')">Batal</button><button class="primary" onclick="saveRow()">💾 SIMPAN</button></div>
 </div></div>
 
-<!-- MODAL BARU: ISI BANYAK HARI SEKALIGUS -->
+<!-- MODAL: ISI BANYAK HARI SEKALIGUS -->
 <div class="modal" id="modalBulkFill"><div class="dialog">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
     <h2 style="margin:0; color:#fff;">📋 Isi Kegiatan untuk Banyak Hari</h2>
@@ -448,6 +498,7 @@
         <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','16:30')">08:00 - 16:30</button>
       </div>
     </div>
+    <div class="field full"><label>Uraian Kegiatan</label><textarea id="bUraian" rows="4" placeholder="Ketik uraian kegiatan yang akan diterapkan ke semua hari terpilih..."></textarea></div>
     <div class="field"><label>Jumlah Realisasi Bukti Dukung</label>
       <input id="bJumlah" placeholder="1 Kegiatan">
       <div class="preset-row">
@@ -458,7 +509,6 @@
     </div>
     <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="bLink"></div>
     <div class="field full"><label>Keterangan (Opsional)</label><input id="bKeterangan" placeholder=""></div>
-    <div class="field full"><label>Uraian Kegiatan</label><textarea id="bUraian" rows="4" placeholder="Ketik uraian kegiatan yang akan diterapkan ke semua hari terpilih..."></textarea></div>
   </div>
 
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px">
@@ -479,7 +529,7 @@
       </div>
       <datalist id="listBulan"></datalist>
     </div>
-    <div class="field"><label>Username (Singkat)</label><input id="sUsername"></div>
+    <div class="field"><label>Username (Singkat)</label><input id="sUsername" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9._-]/g, '')"></div>
     <div class="field"><label>Ganti Kode Akses</label><input type="text" id="sPassword" placeholder="Abaikan jika tidak diganti"></div>
     <div class="field full" style="margin-top:10px;border-top:1px solid #444;padding-top:15px"><label style="color:#fff"><b>DATA PEGAWAI</b></label></div>
     <div class="field"><label>Nama Lengkap</label><input id="sNama"></div>
@@ -521,7 +571,7 @@
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalSettings')">Batal</button><button class="primary" onclick="saveSettings()">💾 SIMPAN PENGATURAN</button></div>
 </div></div>
 
-<!-- Modal Copy Kegiatan Bawahan ke LKH Atasan -->
+<!-- Modal Copy Kegiatan ke LKH Saya -->
 <div class="modal" id="modalCopyLkh">
   <div class="dialog" style="max-width: 520px;">
     <h2 style="margin-top:0; color:var(--primary);">📥 Copy Kegiatan ke LKH Saya</h2>
@@ -558,7 +608,7 @@
   </div>
 </div>
 
-<!-- Modal Preview LKH, Bagikan & Upload -->
+<!-- Modal Preview LKH, Export Excel, PDF & Upload -->
 <div class="modal" id="modalPdf">
   <div class="dialog" style="width: 96%; height: 95vh; max-width: 1020px; display:flex; flex-direction:column;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -569,9 +619,10 @@
       </div>
     </div>
     <div id="lkhPreviewContainer" class="preview-scroll-box"></div>
-    <div style="display:flex; gap:10px; margin-top:4px; flex-wrap:wrap;">
-      <button class="secondary" style="flex:1; padding:14px;" onclick="eksekusiUnduhPdf()">⬇️ UNDUH PDF LOKAL</button>
-      <button class="primary" style="flex:1; padding:14px;" onclick="eksekusiSimpanKeDrive()">☁️ UPLOAD KE DRIVE</button>
+    <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+      <button class="secondary" style="flex:1; min-width:140px; padding:13px;" onclick="eksekusiUnduhPdf()">⬇️ UNDUH PDF</button>
+      <button class="excel" style="flex:1; min-width:140px; padding:13px;" onclick="eksekusiExportExcel()">📊 EXPORT EXCEL</button>
+      <button class="primary" style="flex:1; min-width:140px; padding:13px;" onclick="eksekusiSimpanKeDrive()">☁️ UPLOAD DRIVE</button>
     </div>
   </div>
 </div>
@@ -886,11 +937,11 @@ function switchAuthTab(mode) {
   document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
   document.getElementById('authNotes').innerHTML = isLogin
     ? '<b>Panduan Pengguna:</b><br>Belum punya akun? Klik tab <b>Daftar Akun</b> di atas untuk mendaftar secara instan tanpa verifikasi. Sesi login akan tersimpan otomatis di perangkat ini.'
-    : '<b>Pendaftaran Instan:</b><br>Buat akun baru tanpa verifikasi email/OTP. Username otomatis menggunakan huruf kecil agar tidak terjadi akun ganda.';
+    : '<b>Pendaftaran Instan:</b><br>Buat akun baru tanpa verifikasi email/OTP. Username otomatis menggunakan huruf kecil dan dicek agar tidak duplikat.';
 }
 
 function doLogin() {
-  cred.loginId = document.getElementById('lSheet').value.trim().toLowerCase(); 
+  cred.loginId = document.getElementById('lSheet').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''); 
   cred.password = document.getElementById('lPass').value;
   if(!cred.loginId || !cred.password) return showUiAlert("Username dan Kode Akses wajib diisi!", "Login Gagal");
   callApi('login').then((res) => {
@@ -904,10 +955,11 @@ function doLogin() {
 
 function doRegister() {
   const nama = document.getElementById('rNama').value.trim();
-  const username = document.getElementById('rUser').value.trim().toLowerCase().replace(/\s+/g, '');
+  const username = document.getElementById('rUser').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
   const password = document.getElementById('rPass').value;
 
   if (!nama || !username || !password) return showUiAlert("Nama Lengkap, Username, dan Kode Akses wajib diisi!", "Pendaftaran Gagal");
+  if (username.length < 3) return showUiAlert("Username minimal 3 karakter.", "Pendaftaran Gagal");
   if (password.length < 4) return showUiAlert("Kode Akses minimal 4 karakter.", "Pendaftaran Gagal");
 
   cred.loginId = username;
@@ -929,7 +981,7 @@ function doLogout() {
   clearSession();
   cred = {loginId:'', password:'', sheetName:''}; targetSheetView = null;
   document.getElementById('mainScreen').style.display = 'none'; 
-  document.getElementById('loginScreen').style.display = 'block';
+  document.getElementById('loginScreen').style.display = 'flex';
   switchAuthTab('login');
 }
 
@@ -1006,23 +1058,31 @@ function setGdriveStatus(isSelesai) {
     }).catch(e => showUiAlert("Gagal memperbarui status: " + e, "Error"));
 }
 
+// MENAMPILKAN PANEL PIMPINAN ATAU PANEL REKAN SATU UNIT KERJA
 function cekAdminBawahan() {
   callApi('getBawahan').then(d => {
-    if (d.role === 'Super Admin' || d.role === 'Admin') {
-      const panel = document.getElementById('adminPanel'); 
-      const sel = document.getElementById('bawahanSelect');
-      if (d.bawahan && d.bawahan.length > 0) {
-        panel.style.display = 'block'; 
-        listBawahanSheets = d.bawahan.map(b => b.sheet); 
-        sel.innerHTML = '<option value="">-- Pilih LKH Bawahan --</option>' + d.bawahan.map(b => `<option value="${b.sheet}">${b.name}</option>`).join('');
-      }
+    const panel = document.getElementById('adminPanel'); 
+    const sel = document.getElementById('bawahanSelect');
+    const titleEl = document.getElementById('panelAksesTitle');
+    const btnStatus = document.getElementById('btnStatusGdrivePanel');
+
+    if (d.bawahan && d.bawahan.length > 0) {
+      panel.style.display = 'block'; 
+      listBawahanSheets = d.bawahan.map(b => b.sheet); 
+      const isPimpinan = (d.role === 'Super Admin' || d.role === 'Admin');
+      titleEl.textContent = isPimpinan ? '🛡️ Panel Akses Pimpinan' : '👥 Panel Rekan Satu Unit Kerja';
+      btnStatus.style.display = isPimpinan ? 'inline-block' : 'none';
+      const placeholderOpt = isPimpinan ? '-- Pilih LKH Bawahan --' : '-- Pilih LKH Rekan Unit Kerja --';
+      sel.innerHTML = `<option value="">${placeholderOpt}</option>` + d.bawahan.map(b => `<option value="${b.sheet}">${escapeHtml(b.name)}</option>`).join('');
+    } else {
+      panel.style.display = 'none';
     }
   });
 }
 
 function lihatLhkBawahan() { 
   const sel = document.getElementById('bawahanSelect').value; 
-  if (!sel) return showUiAlert("Silakan pilih nama bawahan terlebih dahulu!"); 
+  if (!sel) return showUiAlert("Silakan pilih nama pegawai terlebih dahulu!"); 
   targetSheetView = sel; 
   currentPage = 1;
   loadData(); 
@@ -1077,13 +1137,15 @@ function isGroupFilled(g) {
   return g.children.some(c => sanitizeText(c.uraian) || sanitizeText(c.pukul));
 }
 
-// MENANGANI KETUKAN BARIS DI MOBILE (MUNCULKAN PILIHAN AKSI)
+// MENANGANI KETUKAN BARIS DI MOBILE (BARIS UTAMA TIDAK BISA DIHAPUS)
 function handleRowTap(event, rowIndex) {
-  if (window.innerWidth > 768) return; // hanya aktif di mobile
+  if (window.innerWidth > 768) return;
   if (event.target.closest('a') || event.target.closest('button')) return;
 
   const r = rows[rowIndex];
   if (!r) return;
+
+  const isMainRow = Boolean((r.nomor && String(r.nomor).trim() !== '') || (r.tanggal && String(r.tanggal).trim() !== ''));
 
   let parentTgl = r.tanggal;
   let parentNo = r.nomor;
@@ -1102,18 +1164,19 @@ function handleRowTap(event, rowIndex) {
   const previewUraian = sanitizeText(r.uraian) || '(Belum ada uraian kegiatan)';
   document.getElementById('mobileActionSub').textContent = previewUraian.length > 80 ? previewUraian.slice(0, 80) + '...' : previewUraian;
 
-  const isViewingBawahan = (targetSheetView !== null);
+  const isViewingOther = (targetSheetView !== null);
   const btnContainer = document.getElementById('mobileActionBtns');
-  if (isViewingBawahan) {
+  if (isViewingOther) {
     btnContainer.innerHTML = `
       <button class="success" style="padding:12px;" onclick="closeModal('modalMobileAction'); openCopyModal(${rowIndex})">📥 Copy ke LKH Saya</button>
       <button class="secondary" style="padding:11px;" onclick="closeModal('modalMobileAction')">Batal</button>
     `;
   } else {
+    const deleteBtnHtml = isMainRow ? '' : `<button class="danger" style="padding:12px;" onclick="closeModal('modalMobileAction'); hapusRow(${rowIndex})">🗑️ Hapus Baris Tambahan</button>`;
     btnContainer.innerHTML = `
       <button class="primary" style="padding:12px;" onclick="closeModal('modalMobileAction'); openEdit(${rowIndex})">✏️ Edit Kegiatan</button>
       <button class="info" style="padding:12px;" onclick="closeModal('modalMobileAction'); addLanjutan(${rowIndex})">➕ Tambah Lanjutan</button>
-      <button class="danger" style="padding:12px;" onclick="closeModal('modalMobileAction'); hapusRow(${rowIndex})">🗑️ Hapus Baris</button>
+      ${deleteBtnHtml}
       <button class="secondary" style="padding:11px;" onclick="closeModal('modalMobileAction')">Batal</button>
     `;
   }
@@ -1124,7 +1187,7 @@ function renderRowsUI() {
   const tb = document.getElementById('tbody');
   const pgCtrl = document.getElementById('paginationCtrl');
   const progEl = document.getElementById('progressBadge');
-  const isViewingBawahan = (targetSheetView !== null);
+  const isViewingOther = (targetSheetView !== null);
   
   if(!rows.length) { 
       tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px">Belum ada kegiatan.</td></tr>'; 
@@ -1161,11 +1224,12 @@ function renderRowsUI() {
       g.children.forEach(c => { totalMenit += hitungMenitPukul(c.pukul); });
       const durasiHtml = formatDurasiBadge(totalMenit);
       
+      // BARIS UTAMA TIDAK ADA TOMBOL HAPUS (HANYA EDIT & TAMBAH LANJUTAN)
       let parentAksi = '';
-      if(isViewingBawahan) {
+      if(isViewingOther) {
           parentAksi = `<div class="action-group"><button class="success" onclick="openCopyModal(${g.index})">📥 Copy</button></div>`;
       } else {
-          parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})">✏️</button><button class="primary" onclick="addLanjutan(${g.index})">➕</button><button class="danger" onclick="hapusRow(${g.index})">🗑️</button></div>`;
+          parentAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${g.index})" title="Edit Kegiatan">✏️</button><button class="primary" onclick="addLanjutan(${g.index})" title="Tambah Lanjutan">➕</button></div>`;
       }
 
       const tglFull = formatTanggalLengkap(sanitizeText(g.parent.tanggal));
@@ -1186,12 +1250,13 @@ function renderRowsUI() {
         <td class="col-aksi">${parentAksi}</td>
       </tr>`;
       
+      // BARIS TAMBAHAN / LANJUTAN MEMILIKI TOMBOL HAPUS
       g.children.forEach(c => {
          let childAksi = '';
-         if(isViewingBawahan) {
+         if(isViewingOther) {
              childAksi = `<div class="action-group"><button class="success" onclick="openCopyModal(${c.index})">📥 Copy</button></div>`;
          } else {
-             childAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${c.index})">✏️</button><button class="primary" onclick="addLanjutan(${c.index})">➕</button><button class="danger" onclick="hapusRow(${c.index})">🗑️</button></div>`;
+             childAksi = `<div class="action-group"><button class="secondary" onclick="openEdit(${c.index})" title="Edit">✏️</button><button class="primary" onclick="addLanjutan(${c.index})" title="Tambah Lanjutan">➕</button><button class="danger" onclick="hapusRow(${c.index})" title="Hapus Baris Tambahan">🗑️</button></div>`;
          }
           
          html += `<tr id="row-idx-${c.index}" onclick="handleRowTap(event, ${c.index})">
@@ -1392,7 +1457,7 @@ async function openCopyModal(rowIndex) {
     }
   }
 
-  document.getElementById('copySourceInfo').textContent = `Sumber Bawahan: No. ${sourceNo || '-'} (${formatTanggalLengkap(sourceTgl) || '-'})`;
+  document.getElementById('copySourceInfo').textContent = `Sumber: No. ${sourceNo || '-'} (${formatTanggalLengkap(sourceTgl) || '-'})`;
   toggleAllCopyCols(true);
 
   setMsg("Memuat daftar nomor LKH Anda...", "var(--warning)");
@@ -1491,7 +1556,6 @@ function formatTanggalIndo() {
   document.getElementById('tanggalStr').value = formatTanggalLengkap(dRaw);
 }
 
-// RESET GAMBAR TTD MENJADI KOSONG
 function resetTtdAtasan() {
   ttdAtasanB64 = '';
   document.getElementById('sTtdAtasanFile').value = '';
@@ -1506,7 +1570,6 @@ function resetTtdAnda() {
 
 async function openSettings() {
   document.getElementById('sUsername').value = sanitizeText(profile.username);
-  // Langsung terpilih bulan saat ini berlangsung jika belum diisi
   document.getElementById('sBulan').value = sanitizeText(profile.bulanLaporan) || getCurrentMonthYearIndo();
   document.getElementById('sNama').value = sanitizeText(profile.nama); 
   document.getElementById('sNip').value = sanitizeText(profile.nip); 
@@ -1568,9 +1631,8 @@ document.getElementById('sTtdAtasanFile').addEventListener('change', e => {
 });
 
 function saveSettings() {
-  setMsg("Menyimpan profil...", "white"); closeModal('modalSettings');
   const p = { 
-    username: sanitizeText(document.getElementById('sUsername').value).toLowerCase().replace(/\s+/g, ''), 
+    username: sanitizeText(document.getElementById('sUsername').value).toLowerCase().replace(/[^a-z0-9._-]/g, ''), 
     password: document.getElementById('sPassword').value, 
     bulanLaporan: sanitizeText(document.getElementById('sBulan').value) || getCurrentMonthYearIndo(), 
     nama: sanitizeText(document.getElementById('sNama').value), 
@@ -1581,14 +1643,26 @@ function saveSettings() {
     atasanName: sanitizeText(document.getElementById('sAtasanName').value), 
     atasanNip: sanitizeText(document.getElementById('sAtasanNip').value) 
   };
-  
-  if(p.username) cred.loginId = p.username; 
-  if(p.password) cred.password = p.password;
-  saveSession();
+
+  if (!p.username || p.username.length < 3) {
+    return showUiAlert("Username minimal 3 karakter (hanya huruf, angka, titik, atau strip).", "Validasi Gagal");
+  }
+
+  setMsg("Menyimpan profil...", "white");
+  closeModal('modalSettings');
   
   callApi('saveProfile', { profile: p, ttdBase64: ttdB64, ttdAtasanBase64: ttdAtasanB64 })
-    .then(() => { loadData(); showUiAlert("Pengaturan profil berhasil disimpan.", "Berhasil"); })
-    .catch(e => showUiAlert("Gagal menyimpan pengaturan: " + e, "Error"));
+    .then(() => {
+      if(p.username) cred.loginId = p.username; 
+      if(p.password) cred.password = p.password;
+      saveSession();
+      loadData();
+      showUiAlert("Pengaturan profil berhasil disimpan.", "Berhasil");
+    })
+    .catch(e => {
+      setMsg("Gagal menyimpan profil.", "var(--danger)");
+      showUiAlert(e.message || String(e), "Gagal Menyimpan");
+    });
 }
 
 function generateBulan() {
@@ -1733,12 +1807,75 @@ function saveRow() {
 }
 
 function hapusRow(index) { 
-  showUiConfirm("Apakah Anda yakin ingin menghapus baris kegiatan ini?", () => {
+  const target = rows[index];
+  if (target && ((target.nomor && String(target.nomor).trim() !== '') || (target.tanggal && String(target.tanggal).trim() !== ''))) {
+    return showUiAlert("Baris utama tanggal tidak dapat dihapus. Hanya baris tambahan/lanjutan yang bisa dihapus.", "Tidak Diizinkan");
+  }
+  showUiConfirm("Apakah Anda yakin ingin menghapus baris tambahan ini?", () => {
     setMsg("Menghapus...", "white"); 
     rows.splice(index, 1); 
     recalculateNumbers();
     callApi('syncRows', { rows }).then(loadData);
-  }, "Hapus Baris");
+  }, "Hapus Baris Tambahan");
+}
+
+// =========================================================================
+// EXPORT EXCEL (.XLSX)
+// =========================================================================
+function eksekusiExportExcel() {
+  try {
+    if (typeof XLSX === 'undefined') {
+      return showUiAlert("Library Excel sedang dimuat, silakan coba lagi sebentar.", "Error");
+    }
+    let unitKerjaFix = sanitizeText(profile.unitKerja) || '-';
+    if (unitKerjaFix.includes("Subbagian Keuangan Umum")) {
+      unitKerjaFix = unitKerjaFix.replace("Subbagian Keuangan Umum", "Subbagian Keuangan, Umum dan Logistik");
+    }
+
+    const wsData = [
+      ["REKAP LAPORAN CAPAIAN KINERJA APARATUR SIPIL NEGARA (ASN)"],
+      ["KPU KABUPATEN LABUHANBATU UTARA"],
+      [],
+      ["NAMA", ":", sanitizeText(profile.nama || profile.username) || '-'],
+      ["NIP", ":", sanitizeText(profile.nip) || '-'],
+      ["JABATAN", ":", sanitizeText(profile.jabatan) || '-'],
+      ["UNIT KERJA", ":", unitKerjaFix],
+      ["BULAN", ":", sanitizeText(profile.bulanLaporan) || '-'],
+      [],
+      ["NO", "HARI/TANGGAL", "PUKUL", "URAIAN KEGIATAN", "JUMLAH REALISASI BUKTI DUKUNG", "LINK BUKTI DUKUNG", "KETERANGAN"]
+    ];
+
+    (rows || []).forEach(r => {
+      wsData.push([
+        sanitizeText(r.nomor),
+        formatTanggalLengkap(sanitizeText(r.tanggal)),
+        sanitizeText(r.pukul),
+        sanitizeText(r.uraian),
+        sanitizeText(r.jumlah),
+        (r.link || '').trim(),
+        sanitizeText(r.keterangan)
+      ]);
+    });
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [
+      { wch: 6 },
+      { wch: 26 },
+      { wch: 18 },
+      { wch: 52 },
+      { wch: 24 },
+      { wch: 34 },
+      { wch: 22 }
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, "LKH");
+
+    const namaFile = `LKH_${sanitizeText(profile.username || profile.nama || 'Pegawai')}_${sanitizeText(profile.bulanLaporan || 'Laporan')}.xlsx`;
+    XLSX.writeFile(wb, namaFile);
+    setMsg("File Excel (.xlsx) berhasil diunduh.", "var(--success)");
+  } catch (e) {
+    showUiAlert("Gagal export Excel: " + e.message, "Error");
+  }
 }
 
 // =========================================================================
@@ -1989,7 +2126,7 @@ function previewPdf() {
     document.getElementById('lkhPreviewContainer').innerHTML = buildLkhPreviewHtml();
     pdfDocInstance = buildJsPdfDocument();
     document.getElementById('modalPdf').classList.add('show');
-    setMsg("Preview siap. Pilih Unduh, Bagikan, atau Simpan.", "var(--success)");
+    setMsg("Preview siap. Pilih Unduh PDF, Export Excel, Bagikan, atau Simpan.", "var(--success)");
   } catch (error) {
     setMsg("Gagal merender Preview.", "red");
     console.error(error);
