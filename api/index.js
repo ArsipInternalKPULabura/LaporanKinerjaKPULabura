@@ -169,6 +169,13 @@ export default async function handler(req, res) {
       return res.json({ ok: true, isPublic: Boolean(isPublic), token, dbWarning: error ? error.message : null });
     }
 
+    // SIMPAN METADATA UI (KUNCI GENERATE, MERGE CELL, WARNA KOLOM)
+    if (action === 'saveUiMeta') {
+      const { uiMeta } = payload;
+      const { error } = await supabase.from('users').update({ ui_meta: uiMeta }).eq('sheet_name', targetSheet);
+      return res.json({ ok: true, dbWarning: error ? error.message : null });
+    }
+
     if (action === 'getAtasanList') {
       const { data: atasan } = await supabase.from('users')
         .select('nama, username, nip, jabatan, ttd_base64')
@@ -214,7 +221,6 @@ export default async function handler(req, res) {
               bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
           }
         } else if (myUnitNorm && uUnitNorm && uUnitNorm === myUnitNorm) {
-          // Pengguna biasa dengan Unit Kerja yang sama bisa saling melihat
           bawahanList.push({ sheet: u.sheet_name, name: displayName, role: u.role, unit: u.unit_kerja });
         }
       }
@@ -256,7 +262,8 @@ export default async function handler(req, res) {
         ttdBase64: user?.ttd_base64 || '', ttdAtasanBase64: user?.ttd_atasan_base64 || '',
         status_upload: user?.status_upload || false,
         is_public: user?.is_public || false,
-        shareToken: token
+        shareToken: token,
+        uiMeta: user?.ui_meta || null
       };
       return res.json({ profile, rows: dbRows || [] });
     }
@@ -274,7 +281,6 @@ export default async function handler(req, res) {
         return res.json({ error: "Username minimal 3 karakter (hanya huruf, angka, titik, atau strip)." });
       }
 
-      // Cek agar username baru tidak bentrok dengan akun pengguna lain
       const { data: dupUsers } = await supabase
         .from('users')
         .select('sheet_name, username')
