@@ -13,7 +13,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
   <style>
     :root { --bg: #121212; --card: #1e1e1e; --text: #e0e0e0; --border: #3a3a3a; --primary: #3b82f6; --danger: #cf6679; --success: #03dac6; --warning: #f59e0b; --table-bg: #252525; }
@@ -183,6 +183,7 @@
     .copy-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .copy-col-item { display: flex; align-items: center; gap: 8px; background: #262626; padding: 10px 12px; border-radius: 8px; border: 1px solid #444; cursor: pointer; font-size: 13px; color: #fff; user-select: none; }
     .copy-col-item input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+    .copy-time-box { background: #181818; border: 1px solid #3a3a3a; border-radius: 10px; padding: 12px; margin-bottom: 16px; }
 
     .share-consent-box { background: #262626; border: 1px solid #444; border-radius: 12px; padding: 16px; margin: 15px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .switch-toggle { position: relative; display: inline-block; width: 52px; height: 28px; flex-shrink: 0; }
@@ -555,7 +556,14 @@
           <button type="button" class="preset-btn" onclick="document.getElementById('jumlah').value='1 Laporan'">1 Laporan</button>
         </div>
       </div>
-      <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="link"></div>
+      <div class="field"><label>Link Bukti Dukung (Opsional)</label>
+        <input id="link" placeholder="Tempel link atau upload ke Drive">
+        <div class="preset-row">
+          <button type="button" class="preset-btn" onclick="pasteLinkTo('link')">📋 Paste</button>
+          <button type="button" class="preset-btn" onclick="bukaUploadBukti('gdrive')">☁️ Upload GDrive</button>
+          <button type="button" class="preset-btn" onclick="bukaUploadBukti('mydrive')">📁 Drive Saya</button>
+        </div>
+      </div>
       <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
     </div>
   </div>
@@ -619,7 +627,14 @@
           <button type="button" class="preset-btn" onclick="document.getElementById('bJumlah').value='1 Laporan'">1 Laporan</button>
         </div>
       </div>
-      <div class="field"><label>Link Bukti Dukung (Opsional)</label><input id="bLink"></div>
+      <div class="field"><label>Link Bukti Dukung (Opsional)</label>
+        <input id="bLink" placeholder="Tempel link atau upload ke Drive">
+        <div class="preset-row">
+          <button type="button" class="preset-btn" onclick="pasteLinkTo('bLink')">📋 Paste</button>
+          <button type="button" class="preset-btn" onclick="bukaUploadBukti('gdrive')">☁️ Upload GDrive</button>
+          <button type="button" class="preset-btn" onclick="bukaUploadBukti('mydrive')">📁 Drive Saya</button>
+        </div>
+      </div>
       <div class="field full"><label>Keterangan (Opsional)</label><input id="bKeterangan" placeholder=""></div>
     </div>
   </div>
@@ -684,15 +699,30 @@
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalSettings')">Batal</button><button class="primary" onclick="saveSettings()">💾 SIMPAN PENGATURAN</button></div>
 </div></div>
 
-<!-- Modal Copy Kegiatan ke LKH Saya -->
+<!-- Modal Copy Kegiatan ke LKH Saya (DENGAN OPSI GANTI JAM) -->
 <div class="modal" id="modalCopyLkh">
   <div class="dialog" style="max-width: 520px;">
     <h2 style="margin-top:0; color:var(--primary);">📥 Copy Kegiatan ke LKH Saya</h2>
     <p id="copySourceInfo" style="color:#bbb; font-size:13px; margin-top:-5px; margin-bottom:15px;"></p>
 
-    <div class="field" style="margin-bottom:18px;">
+    <div class="field" style="margin-bottom:14px;">
       <label style="color:#fff;">Pilih Nomor Tujuan di Tabel LKH Anda:</label>
       <select id="copyTargetSelect"></select>
+    </div>
+
+    <div class="copy-time-box" id="copyTimeBox">
+      <label style="color:#fff; font-size:12px; font-weight:bold; display:block; margin-bottom:8px;">🕒 Atur / Ganti Pukul (Opsional):</label>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <input type="time" id="copyPukulAwal" style="flex:1; padding:9px;">
+        <span style="color:#fff; font-size:12px;">s/d</span>
+        <input type="time" id="copyPukulAkhir" style="flex:1; padding:9px;">
+      </div>
+      <div class="preset-row">
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','12:00')">08:00 - 12:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','13:00','16:00')">13:00 - 16:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','16:00')">08:00 - 16:00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','16:30')">08:00 - 16:30</button>
+      </div>
     </div>
 
     <div class="field">
@@ -704,7 +734,7 @@
         </div>
       </div>
       <div class="copy-col-grid">
-        <label class="copy-col-item"><input type="checkbox" id="chkCopyPukul" checked> PUKUL</label>
+        <label class="copy-col-item"><input type="checkbox" id="chkCopyPukul" checked onchange="toggleCopyTimeBox()"> PUKUL</label>
         <label class="copy-col-item"><input type="checkbox" id="chkCopyUraian" checked> URAIAN KEGIATAN</label>
         <label class="copy-col-item"><input type="checkbox" id="chkCopyJumlah" checked> JUMLAH REALISASI BUKTI DUKUNG</label>
         <label class="copy-col-item"><input type="checkbox" id="chkCopyLink" checked> LINK BUKTI DUKUNG</label>
@@ -712,7 +742,7 @@
       </div>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:25px;">
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:22px;">
       <button class="secondary" onclick="closeModal('modalCopyLkh')">Batal</button>
       <button class="success" onclick="eksekusiCopyKeLkhSaya()">📥 Copy Sekarang</button>
     </div>
@@ -820,6 +850,7 @@
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(err => console.log('SW failed:', err)); }
 
 const SESSION_KEY = 'lkh_session_v1';
+const GDRIVE_UPLOAD_URL = 'https://drive.google.com/drive/folders/1zilbvS0QQEE0iqxlQ1__taC91MKpMhCi?usp=drive_link';
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
 let uiMeta = { lockedIndexes: [], deletedSlots: [], mergedRows: [], cutiBlocks: [] };
 let pdfDocInstance = null, targetSheetView = null; 
@@ -849,6 +880,13 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function normalizeUrlHref(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return 'https://' + clean;
+}
+
 function makeNameSlug(name) {
   return String(name || '')
     .toLowerCase()
@@ -873,9 +911,45 @@ function hexToRgb(hex) {
   ];
 }
 
+function hexClean(hex, fallback = 'FFFFFF') {
+  const clean = String(hex || '').replace('#', '').trim().toUpperCase();
+  return /^[0-9A-F]{6}$/.test(clean) ? clean : fallback;
+}
+
 function setCutiColorPreset(bg, txt) {
   document.getElementById('cutiBgColor').value = bg;
   document.getElementById('cutiTextColor').value = txt;
+}
+
+// =========================================================================
+// HELPER PASTE & UPLOAD LINK BUKTI DUKUNG
+// =========================================================================
+async function pasteLinkTo(inputId) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const text = await navigator.clipboard.readText();
+      if (text && text.trim()) {
+        document.getElementById(inputId).value = text.trim();
+        setMsg("Link berhasil ditempel.", "var(--success)");
+        return;
+      }
+      showUiAlert("Clipboard masih kosong.", "Info");
+    } else {
+      const el = document.getElementById(inputId);
+      el.focus();
+      showUiAlert("Browser tidak mengizinkan paste otomatis. Silakan tekan tahan di kolom link lalu pilih Tempel (Paste).", "Info");
+    }
+  } catch (err) {
+    const el = document.getElementById(inputId);
+    el.focus();
+    showUiAlert("Izin clipboard ditolak browser. Silakan tempel langsung (Ctrl+V / tekan tahan) pada kolom link.", "Info");
+  }
+}
+
+function bukaUploadBukti(target) {
+  const url = target === 'mydrive' ? 'https://drive.google.com/drive/my-drive' : GDRIVE_UPLOAD_URL;
+  window.open(url, '_blank', 'noopener,noreferrer');
+  setMsg("Folder Drive dibuka. Setelah upload, salin link lalu klik Paste.", "var(--warning)");
 }
 
 // =========================================================================
@@ -1595,11 +1669,15 @@ function renderRowDetailCells(r, rowIdx, minVis, maxVis) {
   if (isRowMerged5(rowIdx)) {
     return `<td colspan="5" style="text-align:center; font-weight:600;">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g,'<br>')}</td>`;
   }
+  const cleanLink = (r.link || '').trim();
+  const linkCellHtml = cleanLink
+    ? `<a href="${escapeHtml(normalizeUrlHref(cleanLink))}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">Buka</a>`
+    : '';
   return `
     <td>${escapeHtml(sanitizeText(r.pukul))}</td>
     <td style="text-align:center;">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g,'<br>')}</td>
     <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
-    <td>${r.link?'<a href="'+escapeHtml(r.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Buka</a>':''}</td>
+    <td>${linkCellHtml}</td>
     <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
   `;
 }
@@ -1910,10 +1988,17 @@ function eksekusiBulkFill() {
   }).catch(e => showUiAlert("Gagal menyimpan: " + e, "Error"));
 }
 
+function toggleCopyTimeBox() {
+  const box = document.getElementById('copyTimeBox');
+  const checked = document.getElementById('chkCopyPukul').checked;
+  if (box) box.style.display = checked ? 'block' : 'none';
+}
+
 function toggleAllCopyCols(status) {
   ['chkCopyPukul','chkCopyUraian','chkCopyJumlah','chkCopyLink','chkCopyKeterangan'].forEach(id => {
     document.getElementById(id).checked = status;
   });
+  toggleCopyTimeBox();
 }
 
 async function openCopyModal(rowIndex) {
@@ -1934,6 +2019,17 @@ async function openCopyModal(rowIndex) {
 
   document.getElementById('copySourceInfo').textContent = `Sumber: No. ${sourceNo || '-'} (${formatTanggalLengkap(sourceTgl) || '-'})`;
   toggleAllCopyCols(true);
+
+  // Isi jam awal & akhir dari baris sumber agar bisa langsung dipakai atau diubah
+  document.getElementById('copyPukulAwal').value = '';
+  document.getElementById('copyPukulAkhir').value = '';
+  if (r.pukul) {
+    const m = String(r.pukul).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+    if (m) {
+      document.getElementById('copyPukulAwal').value = `${m[1].padStart(2, '0')}:${m[2]}`;
+      document.getElementById('copyPukulAkhir').value = `${m[3].padStart(2, '0')}:${m[4]}`;
+    }
+  }
 
   setMsg("Memuat daftar nomor LKH Anda...", "var(--warning)");
   try {
@@ -1961,7 +2057,7 @@ async function openCopyModal(rowIndex) {
   }
 }
 
-// COPY KEGIATAN: TIDAK MENIMPA BARIS LAMA & OTOMATIS URUT BERDASARKAN JAM
+// COPY KEGIATAN: BISA GANTI JAM, TIDAK MENIMPA BARIS LAMA & OTOMATIS URUT BERDASARKAN JAM
 async function eksekusiCopyKeLkhSaya() {
   const cPukul = document.getElementById('chkCopyPukul').checked;
   const cUraian = document.getElementById('chkCopyUraian').checked;
@@ -1975,6 +2071,17 @@ async function eksekusiCopyKeLkhSaya() {
 
   const targetVal = document.getElementById('copyTargetSelect').value;
   const srcRow = rows[copySourceRowIdx];
+
+  let finalPukul = '';
+  if (cPukul) {
+    const pAwal = document.getElementById('copyPukulAwal').value;
+    const pAkhir = document.getElementById('copyPukulAkhir').value;
+    if (pAwal && pAkhir) {
+      finalPukul = `${pAwal} - ${pAkhir} WIB`;
+    } else {
+      finalPukul = srcRow.pukul || '';
+    }
+  }
 
   let srcTanggal = srcRow.tanggal;
   if (!srcTanggal) {
@@ -1991,7 +2098,7 @@ async function eksekusiCopyKeLkhSaya() {
     const copiedItem = {
       nomor: '',
       tanggal: '',
-      pukul: cPukul ? (srcRow.pukul || '') : '',
+      pukul: finalPukul,
       uraian: cUraian ? (srcRow.uraian || '') : '',
       jumlah: cJumlah ? (srcRow.jumlah || '') : '',
       link: cLink ? (srcRow.link || '') : '',
@@ -2461,7 +2568,7 @@ function hapusRow(index) {
 }
 
 // =========================================================================
-// EXPORT EXCEL (.XLSX) RAPI (MERGE JUDUL, ROWSPAN TANGGAL, MERGE 5 KOLOM & CUTI)
+// EXPORT EXCEL (.XLSX) DENGAN BORDER TABEL, MERGE OTOMATIS & RATA TENGAH
 // =========================================================================
 function eksekusiExportExcel() {
   try {
@@ -2513,13 +2620,17 @@ function eksekusiExportExcel() {
       { s: { r: 10, c: 0 }, e: { r: 10, c: 6 } }
     ];
 
+    const headerRowIdx = 11;
     const startRowOffset = wsData.length;
+    const cutiCellStyleMap = {};
+    const linkCellMap = {};
 
     for (let i = 0; i < (rows || []).length; i++) {
       const r = rows[i];
       const isLanjutan = !r.nomor && !r.tanggal;
       const excelRowIdx = startRowOffset + i;
 
+      // Merge otomatis NO & HARI/TANGGAL jika 1 tanggal lebih dari 1 kegiatan
       if (!isLanjutan) {
         let span = 1;
         for (let j = i + 1; j < rows.length; j++) {
@@ -2545,6 +2656,15 @@ function eksekusiExportExcel() {
             s: { r: excelRowIdx, c: 2 },
             e: { r: startRowOffset + cutiBlock.endIdx, c: 6 }
           });
+          for (let cr = excelRowIdx; cr <= startRowOffset + cutiBlock.endIdx; cr++) {
+            for (let cc = 2; cc <= 6; cc++) {
+              cutiCellStyleMap[`${cr}_${cc}`] = {
+                bg: hexClean(cutiBlock.bgColor, 'FFE4E6'),
+                fg: hexClean(cutiBlock.textColor, '000000'),
+                sz: cutiBlock.fontSize || 18
+              };
+            }
+          }
         } else {
           wsData.push([
             sanitizeText(r.nomor),
@@ -2561,18 +2681,21 @@ function eksekusiExportExcel() {
         ]);
         merges.push({ s: { r: excelRowIdx, c: 2 }, e: { r: excelRowIdx, c: 6 } });
       } else {
+        const cleanLink = (r.link || '').trim();
+        if (cleanLink) linkCellMap[`${excelRowIdx}_5`] = normalizeUrlHref(cleanLink);
         wsData.push([
           sanitizeText(r.nomor),
           formatTanggalLengkap(sanitizeText(r.tanggal)),
           sanitizeText(r.pukul),
           sanitizeText(r.uraian),
           sanitizeText(r.jumlah),
-          (r.link || '').trim(),
+          cleanLink,
           sanitizeText(r.keterangan)
         ]);
       }
     }
 
+    const lastDataRowIdx = startRowOffset + (rows || []).length - 1;
     const signStart = wsData.length + 2;
     wsData.push([]);
     wsData.push([]);
@@ -2592,6 +2715,104 @@ function eksekusiExportExcel() {
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(wsData);
     ws['!merges'] = merges;
+
+    const thinBorder = {
+      top: { style: "thin", color: { rgb: "000000" } },
+      bottom: { style: "thin", color: { rgb: "000000" } },
+      left: { style: "thin", color: { rgb: "000000" } },
+      right: { style: "thin", color: { rgb: "000000" } }
+    };
+
+    const ensureCell = (r, c) => {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      if (!ws[addr]) ws[addr] = { v: '', t: 's' };
+      return ws[addr];
+    };
+
+    // 1. Judul (baris 0..2) -> Rata tengah atas bawah & kanan kiri, Bold
+    for (let r = 0; r <= 2; r++) {
+      const cell = ensureCell(r, 0);
+      cell.s = {
+        font: { name: "Arial", sz: 12, bold: true },
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+    }
+
+    // 2. Identitas (baris 4..8: NAMA, NIP, JABATAN, UNIT KERJA, BULAN) -> Rata Kiri (kecuali tanda ':')
+    for (let r = 4; r <= 8; r++) {
+      ensureCell(r, 0).s = {
+        font: { name: "Arial", sz: 10, bold: true },
+        alignment: { horizontal: "left", vertical: "center" }
+      };
+      ensureCell(r, 1).s = {
+        font: { name: "Arial", sz: 10, bold: true },
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+      ensureCell(r, 2).s = {
+        font: { name: "Arial", sz: 10 },
+        alignment: { horizontal: "left", vertical: "center", wrapText: true }
+      };
+    }
+
+    // Catatan jam kerja (baris 10) -> Rata Kiri
+    ensureCell(10, 0).s = {
+      font: { name: "Arial", sz: 10 },
+      alignment: { horizontal: "left", vertical: "center" }
+    };
+
+    // 3. Header Tabel (baris 11) -> Border + Bold + Fill Abu Muda + Tengah Atas Bawah & Kanan Kiri
+    for (let c = 0; c <= 6; c++) {
+      ensureCell(headerRowIdx, c).s = {
+        font: { name: "Arial", sz: 10, bold: true },
+        fill: { fgColor: { rgb: "F2F2F2" } },
+        border: thinBorder,
+        alignment: { horizontal: "center", vertical: "center", wrapText: true }
+      };
+    }
+
+    // 4. Seluruh Isi Tabel -> Border + Tengah Atas Bawah & Kanan Kiri + Warna Cuti + Hyperlink
+    for (let r = startRowOffset; r <= lastDataRowIdx; r++) {
+      for (let c = 0; c <= 6; c++) {
+        const cell = ensureCell(r, c);
+        const cutiStyle = cutiCellStyleMap[`${r}_${c}`];
+        const linkHref = linkCellMap[`${r}_${c}`];
+
+        if (cutiStyle) {
+          cell.s = {
+            font: { name: "Arial", sz: cutiStyle.sz, bold: true, color: { rgb: cutiStyle.fg } },
+            fill: { fgColor: { rgb: cutiStyle.bg } },
+            border: thinBorder,
+            alignment: { horizontal: "center", vertical: "center", wrapText: true }
+          };
+        } else {
+          cell.s = {
+            font: {
+              name: "Arial",
+              sz: 10,
+              color: linkHref ? { rgb: "1D4ED8" } : { rgb: "000000" },
+              underline: Boolean(linkHref)
+            },
+            border: thinBorder,
+            alignment: { horizontal: "center", vertical: "center", wrapText: true }
+          };
+          if (linkHref) {
+            cell.l = { Target: linkHref };
+          }
+        }
+      }
+    }
+
+    // 5. Blok Tanda Tangan -> Rata Tengah Atas Bawah & Kanan Kiri
+    [0, 1, 5, 6].forEach(offset => {
+      const isNameRow = offset === 5;
+      [0, 4].forEach(col => {
+        ensureCell(signStart + offset, col).s = {
+          font: { name: "Arial", sz: 10, bold: isNameRow },
+          alignment: { horizontal: "center", vertical: "center", wrapText: true }
+        };
+      });
+    });
+
     ws['!cols'] = [
       { wch: 6 },
       { wch: 25 },
@@ -2601,6 +2822,9 @@ function eksekusiExportExcel() {
       { wch: 32 },
       { wch: 20 }
     ];
+    ws['!rows'] = [];
+    ws['!rows'][headerRowIdx] = { hpt: 32 };
+
     XLSX.utils.book_append_sheet(wb, ws, "LKH");
 
     const namaFile = `LKH_${sanitizeText(profile.username || profile.nama || 'Pegawai')}_${blnStr}.xlsx`;
@@ -2666,7 +2890,7 @@ function buildLkhPreviewHtml() {
         rowsHtml += `<td colspan="5">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td></tr>`;
       } else {
         const linkVal = (r.link || '').trim();
-        const linkHtml = linkVal ? `<a href="${escapeHtml(linkVal)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
+        const linkHtml = linkVal ? `<a href="${escapeHtml(normalizeUrlHref(linkVal))}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
         rowsHtml += `
           <td>${escapeHtml(sanitizeText(r.pukul))}</td>
           <td>${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td>
@@ -2928,7 +3152,7 @@ function eksekusiUnduhPdf() {
 }
 
 function eksekusiSimpanKeDrive() {
-  window.open("https://drive.google.com/drive/folders/1zilbvS0QQEE0iqxlQ1__taC91MKpMhCi?usp=drive_link", "_blank", "noopener,noreferrer");
+  window.open(GDRIVE_UPLOAD_URL, "_blank", "noopener,noreferrer");
   closeModal('modalPdf'); setMsg("Tautan Google Drive dibuka...", "var(--warning)");
   setTimeout(() => { bukaModalKonfirmasiGdrive(); }, 1500); 
 }
