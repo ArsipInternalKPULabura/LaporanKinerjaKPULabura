@@ -557,11 +557,9 @@
         </div>
       </div>
       <div class="field"><label>Link Bukti Dukung (Opsional)</label>
-        <input id="link" placeholder="Tempel link atau upload ke Drive">
+        <input id="link" placeholder="Masukkan link bukti dukung">
         <div class="preset-row">
-          <button type="button" class="preset-btn" onclick="pasteLinkTo('link')">📋 Paste</button>
-          <button type="button" class="preset-btn" onclick="bukaUploadBukti('gdrive')">☁️ Upload GDrive</button>
-          <button type="button" class="preset-btn" onclick="bukaUploadBukti('mydrive')">📁 Drive Saya</button>
+          <button type="button" class="preset-btn" onclick="bukaUploadBukti()">📁 Drive Saya</button>
         </div>
       </div>
       <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
@@ -628,11 +626,9 @@
         </div>
       </div>
       <div class="field"><label>Link Bukti Dukung (Opsional)</label>
-        <input id="bLink" placeholder="Tempel link atau upload ke Drive">
+        <input id="bLink" placeholder="Masukkan link bukti dukung">
         <div class="preset-row">
-          <button type="button" class="preset-btn" onclick="pasteLinkTo('bLink')">📋 Paste</button>
-          <button type="button" class="preset-btn" onclick="bukaUploadBukti('gdrive')">☁️ Upload GDrive</button>
-          <button type="button" class="preset-btn" onclick="bukaUploadBukti('mydrive')">📁 Drive Saya</button>
+          <button type="button" class="preset-btn" onclick="bukaUploadBukti()">📁 Drive Saya</button>
         </div>
       </div>
       <div class="field full"><label>Keterangan (Opsional)</label><input id="bKeterangan" placeholder=""></div>
@@ -922,34 +918,11 @@ function setCutiColorPreset(bg, txt) {
 }
 
 // =========================================================================
-// HELPER PASTE & UPLOAD LINK BUKTI DUKUNG
+// HELPER BUKA DRIVE SAYA UNTUK UPLOAD BUKTI DUKUNG
 // =========================================================================
-async function pasteLinkTo(inputId) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      const text = await navigator.clipboard.readText();
-      if (text && text.trim()) {
-        document.getElementById(inputId).value = text.trim();
-        setMsg("Link berhasil ditempel.", "var(--success)");
-        return;
-      }
-      showUiAlert("Clipboard masih kosong.", "Info");
-    } else {
-      const el = document.getElementById(inputId);
-      el.focus();
-      showUiAlert("Browser tidak mengizinkan paste otomatis. Silakan tekan tahan di kolom link lalu pilih Tempel (Paste).", "Info");
-    }
-  } catch (err) {
-    const el = document.getElementById(inputId);
-    el.focus();
-    showUiAlert("Izin clipboard ditolak browser. Silakan tempel langsung (Ctrl+V / tekan tahan) pada kolom link.", "Info");
-  }
-}
-
-function bukaUploadBukti(target) {
-  const url = target === 'mydrive' ? 'https://drive.google.com/drive/my-drive' : GDRIVE_UPLOAD_URL;
-  window.open(url, '_blank', 'noopener,noreferrer');
-  setMsg("Folder Drive dibuka. Setelah upload, salin link lalu klik Paste.", "var(--warning)");
+function bukaUploadBukti() {
+  window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
+  setMsg("Drive Saya dibuka. Setelah upload, salin link lalu tempel di kolom Link Bukti Dukung.", "var(--warning)");
 }
 
 // =========================================================================
@@ -2020,7 +1993,6 @@ async function openCopyModal(rowIndex) {
   document.getElementById('copySourceInfo').textContent = `Sumber: No. ${sourceNo || '-'} (${formatTanggalLengkap(sourceTgl) || '-'})`;
   toggleAllCopyCols(true);
 
-  // Isi jam awal & akhir dari baris sumber agar bisa langsung dipakai atau diubah
   document.getElementById('copyPukulAwal').value = '';
   document.getElementById('copyPukulAkhir').value = '';
   if (r.pukul) {
@@ -2630,7 +2602,6 @@ function eksekusiExportExcel() {
       const isLanjutan = !r.nomor && !r.tanggal;
       const excelRowIdx = startRowOffset + i;
 
-      // Merge otomatis NO & HARI/TANGGAL jika 1 tanggal lebih dari 1 kegiatan
       if (!isLanjutan) {
         let span = 1;
         for (let j = i + 1; j < rows.length; j++) {
@@ -2729,7 +2700,6 @@ function eksekusiExportExcel() {
       return ws[addr];
     };
 
-    // 1. Judul (baris 0..2) -> Rata tengah atas bawah & kanan kiri, Bold
     for (let r = 0; r <= 2; r++) {
       const cell = ensureCell(r, 0);
       cell.s = {
@@ -2738,7 +2708,6 @@ function eksekusiExportExcel() {
       };
     }
 
-    // 2. Identitas (baris 4..8: NAMA, NIP, JABATAN, UNIT KERJA, BULAN) -> Rata Kiri (kecuali tanda ':')
     for (let r = 4; r <= 8; r++) {
       ensureCell(r, 0).s = {
         font: { name: "Arial", sz: 10, bold: true },
@@ -2754,13 +2723,11 @@ function eksekusiExportExcel() {
       };
     }
 
-    // Catatan jam kerja (baris 10) -> Rata Kiri
     ensureCell(10, 0).s = {
       font: { name: "Arial", sz: 10 },
       alignment: { horizontal: "left", vertical: "center" }
     };
 
-    // 3. Header Tabel (baris 11) -> Border + Bold + Fill Abu Muda + Tengah Atas Bawah & Kanan Kiri
     for (let c = 0; c <= 6; c++) {
       ensureCell(headerRowIdx, c).s = {
         font: { name: "Arial", sz: 10, bold: true },
@@ -2770,7 +2737,6 @@ function eksekusiExportExcel() {
       };
     }
 
-    // 4. Seluruh Isi Tabel -> Border + Tengah Atas Bawah & Kanan Kiri + Warna Cuti + Hyperlink
     for (let r = startRowOffset; r <= lastDataRowIdx; r++) {
       for (let c = 0; c <= 6; c++) {
         const cell = ensureCell(r, c);
@@ -2802,7 +2768,6 @@ function eksekusiExportExcel() {
       }
     }
 
-    // 5. Blok Tanda Tangan -> Rata Tengah Atas Bawah & Kanan Kiri
     [0, 1, 5, 6].forEach(offset => {
       const isNameRow = offset === 5;
       [0, 4].forEach(col => {
