@@ -137,9 +137,16 @@
     .btn-reset-ttd { padding: 8px 10px; font-size: 11px; white-space: nowrap; }
 
     /* TOMBOL PRESET CEPAT */
-    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .preset-btn { padding: 5px 9px; font-size: 11px; border-radius: 6px; background: #2a2a2a; color: #ddd; border: 1px solid #4a4a4a; font-weight: 600; cursor: pointer; }
-    .preset-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); opacity: 1; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .preset-btn { padding: 6px 10px; font-size: 11px; border-radius: 999px; background: #262b36; color: #e2e8f0; border: 1px solid #3f4a5c; font-weight: 600; cursor: pointer; transition: all .15s; }
+    .preset-btn:hover, .preset-btn:active { background: var(--primary); color: #fff; border-color: var(--primary); opacity: 1; }
+
+    /* ITEM PILIH SALIN KEGIATAN SEBELUMNYA */
+    .salin-list-box { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .salin-pick-item { text-align: left; background: #262626; border: 1px solid #3f3f3f; border-radius: 10px; padding: 11px 13px; cursor: pointer; transition: border-color .15s, background .15s; width: 100%; color: #fff; font-weight: normal; }
+    .salin-pick-item:hover { border-color: var(--primary); background: #2c3444; opacity: 1; }
+    .salin-pick-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--success); font-weight: 700; margin-bottom: 4px; }
+    .salin-pick-uraian { font-size: 13px; color: #e5e7eb; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
     /* DAFTAR PILIH BANYAK HARI */
     .bulk-days-box { max-height: 185px; overflow-y: auto; background: #161616; border: 1px solid #444; border-radius: 10px; padding: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
@@ -199,15 +206,20 @@
        TAMPILAN KHUSUS MOBILE (HP) - MINIMALIS, RAPI & BEKU TANGGAL
        ============================================================ */
     @media (max-width: 768px) {
-      .wrap { padding: 10px; }
+      .wrap { padding: 8px; }
       .login-card { padding: 26px 20px; }
-      .hero { padding: 16px 14px; border-radius: 14px; }
-      h1 { font-size: 20px; }
-      .meta { gap: 8px; margin-top: 12px; }
-      .meta .item { min-width: 130px; padding: 8px 10px; }
-      .meta b { font-size: 12px; }
-      .card { padding: 12px; border-radius: 14px; }
+      .hero { padding: 14px 12px; border-radius: 16px; }
+      h1 { font-size: 19px; }
+      .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+      .meta .item { min-width: 0; max-width: none; padding: 8px 9px; border-radius: 10px; text-align: left; }
+      .meta small { font-size: 9px; margin-bottom: 2px; }
+      .meta b { font-size: 11.5px; line-height: 1.3; }
+      .card { padding: 11px; border-radius: 14px; margin-top: 10px; }
       .grid { grid-template-columns: 1fr; gap: 10px; }
+
+      /* BOTTOM-SHEET STYLE UNTUK MENU AKSI HP */
+      #modalMobileAction { align-items: flex-end; padding: 0; }
+      #modalMobileAction .dialog { width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; padding: 20px 16px 26px; border-bottom: 0; }
 
       /* TOOLBAR MINIMALIS RAPI (2x2 + 2) */
       .toolbar { gap: 6px; margin-bottom: 8px; flex-direction: column; align-items: stretch; }
@@ -442,6 +454,18 @@
   </div>
 </div>
 
+<!-- MODAL PILIH KEGIATAN SEBELUMNYA UNTUK DISALIN -->
+<div class="modal" id="modalPilihSalin" style="z-index: 115;">
+  <div class="dialog" style="max-width: 500px; padding: 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0; font-size:17px; color:#fff;">📋 Pilih Kegiatan Sebelumnya</h3>
+      <button type="button" class="danger" style="padding:5px 10px; font-size:12px;" onclick="closeModal('modalPilihSalin')">✖</button>
+    </div>
+    <input type="text" id="salinSearchInput" placeholder="Cari uraian kegiatan..." oninput="renderPilihSalinList()" style="padding:10px 12px; font-size:13px;">
+    <div id="salinListContainer" class="salin-list-box"></div>
+  </div>
+</div>
+
 <!-- MODAL CUTI (MERGE MULTI-HARI + UKURAN TEKS & WARNA KOLOM) -->
 <div class="modal" id="modalCuti" style="z-index: 106;">
   <div class="dialog" style="max-width: 480px;">
@@ -540,10 +564,13 @@
         <input type="time" id="pukulAwal" style="flex:1;"><span style="color:#fff;"> s/d </span><input type="time" id="pukulAkhir" style="flex:1;">
       </div>
       <div class="preset-row">
-        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','12:00')">08:00 - 12:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','13:00','16:00')">13:00 - 16:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','16:00')">08:00 - 16:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','16:30')">08:00 - 16:30</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','07:30','16:00')">07.30 - 16.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','07:30','08:00')">07.30 - 08.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','08:30')">08.00 - 08.30</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','08:00','10:00')">08.00 - 10.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','10:00','12:00')">10.00 - 12.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','12:30','14:00')">12.30 - 14.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('pukulAwal','pukulAkhir','14:00','16:00')">14.00 - 16.00</button>
       </div>
     </div>
     <div class="field full"><label>Uraian Kegiatan</label><textarea id="uraian" rows="5" placeholder="Ketik uraian kegiatan..."></textarea></div>
@@ -603,10 +630,13 @@
         <input type="time" id="bPukulAwal" style="flex:1;"><span style="color:#fff;"> s/d </span><input type="time" id="bPukulAkhir" style="flex:1;">
       </div>
       <div class="preset-row">
-        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','12:00')">08:00 - 12:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','13:00','16:00')">13:00 - 16:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','16:00')">08:00 - 16:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','16:30')">08:00 - 16:30</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','07:30','16:00')">07.30 - 16.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','07:30','08:00')">07.30 - 08.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','08:30')">08.00 - 08.30</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','08:00','10:00')">08.00 - 10.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','10:00','12:00')">10.00 - 12.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','12:30','14:00')">12.30 - 14.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('bPukulAwal','bPukulAkhir','14:00','16:00')">14.00 - 16.00</button>
       </div>
     </div>
     <div class="field full"><label>Uraian Kegiatan</label><textarea id="bUraian" rows="4" placeholder="Ketik uraian kegiatan yang akan diterapkan ke semua hari terpilih..."></textarea></div>
@@ -714,10 +744,13 @@
         <input type="time" id="copyPukulAkhir" style="flex:1; padding:9px;">
       </div>
       <div class="preset-row">
-        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','12:00')">08:00 - 12:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','13:00','16:00')">13:00 - 16:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','16:00')">08:00 - 16:00</button>
-        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','16:30')">08:00 - 16:30</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','07:30','16:00')">07.30 - 16.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','07:30','08:00')">07.30 - 08.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','08:30')">08.00 - 08.30</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','08:00','10:00')">08.00 - 10.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','10:00','12:00')">10.00 - 12.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','12:30','14:00')">12.30 - 14.00</button>
+        <button type="button" class="preset-btn" onclick="setPresetJam('copyPukulAwal','copyPukulAkhir','14:00','16:00')">14.00 - 16.00</button>
       </div>
     </div>
 
@@ -854,6 +887,8 @@ let listAtasanDB = [], listBawahanSheets = [];
 let currentPage = 1; 
 let copySourceRowIdx = null;
 let cachedMyRowsForCopy = [];
+let cachedMyUiMetaForCopy = null;
+let cachedSalinCandidates = [];
 let previewZoomMap = { lkhPreviewContainer: 1, publicPreviewContainer: 1 };
 
 function sanitizeText(val) {
@@ -1015,8 +1050,9 @@ function loadUiMetaState() {
 function persistUiMeta() {
   try { localStorage.setItem(getMetaStorageKey(), JSON.stringify(uiMeta)); } catch(e) {}
   if (!targetSheetView) {
-    callApi('saveUiMeta', { uiMeta }).catch(() => {});
+    return callApi('saveUiMeta', { uiMeta }).catch(() => {});
   }
+  return Promise.resolve();
 }
 
 function shiftUiMetaOnInsert(insertAt) {
@@ -1225,13 +1261,30 @@ function formatTanggalSingkatMobile(tglStr) {
   return match ? match[1] : full;
 }
 
-function hitungMenitPukul(pukulStr) {
-  if (!pukulStr) return 0;
+function parseIntervalPukul(pukulStr) {
+  if (!pukulStr) return null;
   const m = String(pukulStr).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
-  if (!m) return 0;
+  if (!m) return null;
   const start = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
   const end = parseInt(m[3], 10) * 60 + parseInt(m[4], 10);
-  return end > start ? (end - start) : 0;
+  return end > start ? { start, end } : null;
+}
+
+function hitungTotalMenitGabungan(pukulList) {
+  const intervals = (pukulList || []).map(parseIntervalPukul).filter(Boolean);
+  if (!intervals.length) return 0;
+  intervals.sort((a, b) => a.start - b.start);
+  const merged = [intervals[0]];
+  for (let i = 1; i < intervals.length; i++) {
+    const cur = intervals[i];
+    const last = merged[merged.length - 1];
+    if (cur.start <= last.end) {
+      last.end = Math.max(last.end, cur.end);
+    } else {
+      merged.push({ ...cur });
+    }
+  }
+  return merged.reduce((sum, iv) => sum + (iv.end - iv.start), 0);
 }
 
 function parseStartMinutes(pukulStr) {
@@ -1603,8 +1656,7 @@ function eksekusiSimpanCuti() {
 
   closeModal('modalCuti');
   setMsg("Menyimpan blok Cuti...", "var(--warning)");
-  persistUiMeta();
-  callApi('syncRows', { rows }).then(() => {
+  persistUiMeta().then(() => callApi('syncRows', { rows })).then(() => {
     loadData();
     showUiAlert("", `✅ ${cutiText} Berhasil Diterapkan`);
   }).catch(e => showUiAlert("Gagal menyimpan cuti: " + e, "Error"));
@@ -1741,8 +1793,8 @@ function renderRowsUI() {
   let html = '';
   displayGroups.forEach(g => {
       let rowspan = 1 + g.children.length;
-      let totalMenit = hitungMenitPukul(g.parent.pukul);
-      g.children.forEach(c => { totalMenit += hitungMenitPukul(c.pukul); });
+      const daftarPukul = [g.parent.pukul, ...g.children.map(c => c.pukul)];
+      let totalMenit = hitungTotalMenitGabungan(daftarPukul);
       const durasiHtml = formatDurasiBadge(totalMenit);
       
       let parentAksi = '';
@@ -1824,26 +1876,82 @@ function setPresetJam(idAwal, idAkhir, awal, akhir) {
 
 function salinDariSebelumnya() {
   const idxVal = document.getElementById('arrayIndex').value;
-  const startSearch = idxVal !== '' ? (Number(idxVal) - 1) : (rows.length - 1);
-  let src = null;
-  for (let i = startSearch; i >= 0; i--) {
-    if (rows[i] && (sanitizeText(rows[i].uraian) || sanitizeText(rows[i].pukul))) {
-      src = rows[i];
-      break;
-    }
-  }
-  if (!src) return showUiAlert("Belum ada kegiatan sebelumnya yang bisa disalin.");
+  const maxSearch = idxVal !== '' ? (Number(idxVal) - 1) : (rows.length - 1);
+  cachedSalinCandidates = [];
 
+  for (let i = maxSearch; i >= 0; i--) {
+    const r = rows[i];
+    if (!r) continue;
+    const u = sanitizeText(r.uraian);
+    const p = sanitizeText(r.pukul);
+    if (!u && !p) continue;
+    let tgl = r.tanggal;
+    let no = r.nomor;
+    if (!tgl && !no) {
+      for (let k = i; k >= 0; k--) {
+        if (rows[k].tanggal || rows[k].nomor) { tgl = rows[k].tanggal; no = rows[k].nomor; break; }
+      }
+    }
+    cachedSalinCandidates.push({
+      rowIdx: i,
+      nomor: no || '-',
+      tanggal: formatTanggalLengkap(sanitizeText(tgl)) || '-',
+      pukul: p,
+      uraian: u,
+      jumlah: sanitizeText(r.jumlah),
+      link: r.link || '',
+      keterangan: sanitizeText(r.keterangan)
+    });
+  }
+
+  if (!cachedSalinCandidates.length) {
+    return showUiAlert("Belum ada kegiatan sebelumnya yang bisa disalin.");
+  }
+
+  document.getElementById('salinSearchInput').value = '';
+  renderPilihSalinList();
+  document.getElementById('modalPilihSalin').classList.add('show');
+}
+
+function renderPilihSalinList() {
+  const q = (document.getElementById('salinSearchInput').value || '').trim().toLowerCase();
+  const listEl = document.getElementById('salinListContainer');
+  const filtered = q
+    ? cachedSalinCandidates.filter(c => c.uraian.toLowerCase().includes(q) || c.tanggal.toLowerCase().includes(q) || c.pukul.toLowerCase().includes(q))
+    : cachedSalinCandidates;
+
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#888; font-size:13px;">Tidak ada kegiatan yang cocok.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map((c, idx) => `
+    <button type="button" class="salin-pick-item" onclick="terapkanSalinPilihan(${c.rowIdx})">
+      <div class="salin-pick-meta">
+        <span>No.${escapeHtml(c.nomor)} • ${escapeHtml(c.tanggal)}</span>
+        <span>${escapeHtml(c.pukul || '-')}</span>
+      </div>
+      <div class="salin-pick-uraian">${escapeHtml(c.uraian || '(Tanpa uraian)')}</div>
+    </button>
+  `).join('');
+}
+
+function terapkanSalinPilihan(rowIdx) {
+  const src = rows[rowIdx];
+  if (!src) return;
   if (src.pukul) {
-    const s = src.pukul.replace(' WIB','').split('-');
-    if (s[0]) document.getElementById('pukulAwal').value = s[0].trim();
-    if (s[1]) document.getElementById('pukulAkhir').value = s[1].trim();
+    const m = String(src.pukul).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+    if (m) {
+      document.getElementById('pukulAwal').value = `${m[1].padStart(2, '0')}:${m[2]}`;
+      document.getElementById('pukulAkhir').value = `${m[3].padStart(2, '0')}:${m[4]}`;
+    }
   }
   document.getElementById('uraian').value = sanitizeText(src.uraian);
   document.getElementById('jumlah').value = sanitizeText(src.jumlah);
   document.getElementById('link').value = src.link || '';
   document.getElementById('keterangan').value = sanitizeText(src.keterangan);
-  setMsg("Kegiatan sebelumnya berhasil disalin ke form.", "var(--success)");
+  closeModal('modalPilihSalin');
+  setMsg("Kegiatan terpilih berhasil disalin ke form.", "var(--success)");
 }
 
 function openBulkFillModal() {
@@ -1954,8 +2062,7 @@ function eksekusiBulkFill() {
     }
   });
 
-  persistUiMeta();
-  callApi('syncRows', { rows }).then(() => {
+  persistUiMeta().then(() => callApi('syncRows', { rows })).then(() => {
     loadData();
     showUiAlert(`Kegiatan berhasil diterapkan ke ${selectedIndexes.length} hari terpilih.`, "Berhasil");
   }).catch(e => showUiAlert("Gagal menyimpan: " + e, "Error"));
@@ -2011,6 +2118,7 @@ async function openCopyModal(rowIndex) {
     });
     const data = await res.json();
     cachedMyRowsForCopy = data.rows || [];
+    cachedMyUiMetaForCopy = data.profile?.uiMeta || null;
 
     const sel = document.getElementById('copyTargetSelect');
     let optHtml = '';
@@ -2117,6 +2225,33 @@ async function eksekusiCopyKeLkhSaya() {
             tanggal: idx === 0 ? origTanggal : ''
           }));
           myRows.splice(targetIdx, existingGroup.length, ...normalizedGroup);
+
+          // Geser indeks merge & cuti milik akun sendiri karena bertambah 1 baris di posisi groupEnd
+          let myMeta = cachedMyUiMetaForCopy;
+          if (!myMeta) {
+            try {
+              const rawM = localStorage.getItem(`lkh_uimeta_${cred.sheetName}`);
+              if (rawM) myMeta = JSON.parse(rawM);
+            } catch(e) {}
+          }
+          if (myMeta) {
+            const insertAt = groupEnd;
+            const shiftedMeta = {
+              lockedIndexes: Array.isArray(myMeta.lockedIndexes) ? myMeta.lockedIndexes.map(idx => idx >= insertAt ? idx + 1 : idx) : [],
+              deletedSlots: Array.isArray(myMeta.deletedSlots) ? myMeta.deletedSlots : [],
+              mergedRows: Array.isArray(myMeta.mergedRows) ? myMeta.mergedRows.map(idx => idx >= insertAt ? idx + 1 : idx) : [],
+              cutiBlocks: Array.isArray(myMeta.cutiBlocks) ? myMeta.cutiBlocks.map(b => ({
+                ...b,
+                startIdx: b.startIdx >= insertAt ? b.startIdx + 1 : b.startIdx,
+                endIdx: b.endIdx >= insertAt ? b.endIdx + 1 : b.endIdx
+              })) : []
+            };
+            try { localStorage.setItem(`lkh_uimeta_${cred.sheetName}`, JSON.stringify(shiftedMeta)); } catch(e) {}
+            await fetch('/api', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'saveUiMeta', loginId: cred.loginId, password: cred.password, aktorLogin: cred.sheetName, targetSheet: cred.sheetName, uiMeta: shiftedMeta })
+            }).catch(() => {});
+          }
         }
       }
     }
@@ -2310,10 +2445,8 @@ function generateBulan() {
     uiMeta.deletedSlots = [];
     uiMeta.mergedRows = [];
     uiMeta.cutiBlocks = [];
-    persistUiMeta();
-
     setMsg("Membersihkan data lama & menyimpan bulan baru ke Supabase...", "var(--warning)"); 
-    callApi('syncRows', { rows: newRows, isGenerateReset: true })
+    persistUiMeta().then(() => callApi('syncRows', { rows: newRows, isGenerateReset: true }))
       .then(() => {
         loadData();
         showUiAlert(`Berhasil membuat ${newRows.length} hari kerja untuk bulan ${bulanStr} (Nomor direset mulai dari 1).`, "Generate Selesai");
@@ -2503,8 +2636,7 @@ function saveRow() {
     }
   }
 
-  persistUiMeta();
-  callApi('syncRows', { rows }).then(loadData);
+  persistUiMeta().then(() => callApi('syncRows', { rows })).then(loadData);
 }
 
 // HAPUS BARIS TANPA MENGGESER NOMOR LAIN & SIMPAN SLOT TERHAPUS
