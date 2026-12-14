@@ -1,7 +1,16 @@
 {
   "rewrites": [
-    { "source": "/api", "destination": "/api/index.js" },
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/((?!api|manifest\\.json|sw\\.js).*)", "destination": "/index.html" }
+    {
+      "source": "/api",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/((?!api|manifest\\.json|sw\\.js|favicon\\.ico|favicon\\.svg|favicon-32x32\\.png|apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png).*)",
+      "destination": "/index.html"
+    }
   ]
 }
