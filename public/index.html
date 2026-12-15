@@ -471,6 +471,25 @@
   </div>
 </div>
 
+<!-- MODAL AMBIL KEGIATAN DARI LKH REKAN (LANGSUNG MENIMPA FORM EDIT) -->
+<div class="modal" id="modalAmbilRekan" style="z-index: 116;">
+  <div class="dialog" style="max-width: 520px; padding: 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0; font-size:17px; color:#fff;">👥 Ambil Kegiatan dari LKH Rekan</h3>
+      <button type="button" class="danger" style="padding:5px 10px; font-size:12px;" onclick="closeModal('modalAmbilRekan')">✖</button>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <select id="rekanPickSelect" onchange="muatKegiatanRekanUntukAmbil()" style="padding:10px 12px; font-size:13px;">
+        <option value="">-- Pilih Pegawai --</option>
+      </select>
+    </div>
+    <input type="text" id="rekanSearchInput" placeholder="Cari tanggal atau uraian kegiatan..." oninput="renderAmbilRekanList()" style="padding:10px 12px; font-size:13px;">
+    <div id="rekanListContainer" class="salin-list-box">
+      <div style="text-align:center; padding:24px; color:#888; font-size:13px;">Silakan pilih pegawai terlebih dahulu.</div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL CUTI (MERGE MULTI-HARI + UKURAN TEKS & WARNA KOLOM) -->
 <div class="modal" id="modalCuti" style="z-index: 106;">
   <div class="dialog" style="max-width: 480px;">
@@ -543,7 +562,8 @@
         <input type="checkbox" id="chkMerge4" onchange="toggleMerge5Inputs('chkMerge4', 'waktuContainer', 'extraColsForm')" style="width:14px; height:14px; margin:0; accent-color:var(--primary); cursor:pointer;">
         <span>Merge</span>
       </label>
-      <button type="button" class="secondary" style="padding:6px 10px; font-size:11px;" onclick="salinDariSebelumnya()">📋 Salin Kegiatan Sebelumnya</button>
+      <button type="button" class="secondary" style="padding:6px 10px; font-size:11px;" onclick="salinDariSebelumnya()">📋 Salin Sebelumnya</button>
+      <button type="button" class="info" style="padding:6px 10px; font-size:11px;" onclick="bukaModalAmbilRekan()">👥 Ambil LKH Rekan</button>
     </div>
   </div>
   <input type="hidden" id="arrayIndex"> <input type="hidden" id="insertAfter">
@@ -590,11 +610,23 @@
       </div>
       <div class="field"><label>Link Bukti Dukung (Opsional)</label>
         <input id="link" placeholder="Masukkan link bukti dukung">
-        <div class="preset-row">
+        <div class="preset-row" style="align-items:center;">
           <button type="button" class="preset-btn" onclick="bukaUploadBukti()">📁 Drive Saya</button>
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#ddd; cursor:pointer; margin:0; user-select:none;">
+            <input type="checkbox" id="chkMergeLinkDate" style="width:14px; height:14px; margin:0; accent-color:var(--primary); cursor:pointer;">
+            <span>Merge Link (1 tanggal)</span>
+          </label>
         </div>
       </div>
-      <div class="field full"><label>Keterangan (Opsional)</label><input id="keterangan" placeholder=""></div>
+      <div class="field full"><label>Keterangan (Opsional)</label>
+        <input id="keterangan" placeholder="">
+        <div class="preset-row" style="align-items:center;">
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#ddd; cursor:pointer; margin:0; user-select:none;">
+            <input type="checkbox" id="chkMergeKetDate" style="width:14px; height:14px; margin:0; accent-color:var(--primary); cursor:pointer;">
+            <span>Merge Keterangan (1 tanggal)</span>
+          </label>
+        </div>
+      </div>
     </div>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px"><button class="secondary" onclick="closeModal('modalForm')">Batal</button><button class="primary" onclick="saveRow()">💾 SIMPAN</button></div>
@@ -737,7 +769,7 @@
     <p id="copySourceInfo" style="color:#bbb; font-size:13px; margin-top:-5px; margin-bottom:15px;"></p>
 
     <div class="field" style="margin-bottom:14px;">
-      <label style="color:#fff;">Pilih Nomor Tujuan di Tabel LKH Anda:</label>
+      <label style="color:#fff;">Pilih Tanggal Tujuan di LKH Anda:</label>
       <select id="copyTargetSelect"></select>
     </div>
 
@@ -886,9 +918,10 @@ if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').ca
 const SESSION_KEY = 'lkh_session_v1';
 const GDRIVE_UPLOAD_URL = 'https://drive.google.com/drive/folders/1zilbvS0QQEE0iqxlQ1__taC91MKpMhCi?usp=drive_link';
 let cred={loginId:'', password:'', sheetName:''}, profile={}, rows=[], ttdB64=null, ttdAtasanB64=null;
-let uiMeta = { lockedIndexes: [], deletedSlots: [], mergedRows: [], cutiBlocks: [] };
+let uiMeta = { lockedIndexes: [], deletedSlots: [], mergedRows: [], cutiBlocks: [], mergedLinkGroups: [], mergedKetGroups: [] };
 let pdfDocInstance = null, targetSheetView = null; 
-let listAtasanDB = [], listBawahanSheets = []; 
+let listAtasanDB = [], listBawahanSheets = [], listBawahanObj = [];
+let cachedRekanRows = []; 
 let currentPage = 1; 
 let copySourceRowIdx = null;
 let cachedMyRowsForCopy = [];
@@ -1048,7 +1081,9 @@ function loadUiMetaState() {
     lockedIndexes: Array.isArray(meta?.lockedIndexes) ? meta.lockedIndexes : [],
     deletedSlots: Array.isArray(meta?.deletedSlots) ? meta.deletedSlots : [],
     mergedRows: Array.isArray(meta?.mergedRows) ? meta.mergedRows : [],
-    cutiBlocks: Array.isArray(meta?.cutiBlocks) ? meta.cutiBlocks : []
+    cutiBlocks: Array.isArray(meta?.cutiBlocks) ? meta.cutiBlocks : [],
+    mergedLinkGroups: Array.isArray(meta?.mergedLinkGroups) ? meta.mergedLinkGroups : [],
+    mergedKetGroups: Array.isArray(meta?.mergedKetGroups) ? meta.mergedKetGroups : []
   };
 }
 
@@ -1063,6 +1098,8 @@ function persistUiMeta() {
 function shiftUiMetaOnInsert(insertAt) {
   uiMeta.lockedIndexes = uiMeta.lockedIndexes.map(idx => idx >= insertAt ? idx + 1 : idx);
   uiMeta.mergedRows = uiMeta.mergedRows.map(idx => idx >= insertAt ? idx + 1 : idx);
+  uiMeta.mergedLinkGroups = uiMeta.mergedLinkGroups.map(idx => idx >= insertAt ? idx + 1 : idx);
+  uiMeta.mergedKetGroups = uiMeta.mergedKetGroups.map(idx => idx >= insertAt ? idx + 1 : idx);
   uiMeta.cutiBlocks = uiMeta.cutiBlocks.map(b => ({
     ...b,
     startIdx: b.startIdx >= insertAt ? b.startIdx + 1 : b.startIdx,
@@ -1075,6 +1112,12 @@ function shiftUiMetaOnDelete(delIdx) {
     .filter(idx => idx !== delIdx)
     .map(idx => idx > delIdx ? idx - 1 : idx);
   uiMeta.mergedRows = uiMeta.mergedRows
+    .filter(idx => idx !== delIdx)
+    .map(idx => idx > delIdx ? idx - 1 : idx);
+  uiMeta.mergedLinkGroups = uiMeta.mergedLinkGroups
+    .filter(idx => idx !== delIdx)
+    .map(idx => idx > delIdx ? idx - 1 : idx);
+  uiMeta.mergedKetGroups = uiMeta.mergedKetGroups
     .filter(idx => idx !== delIdx)
     .map(idx => idx > delIdx ? idx - 1 : idx);
 
@@ -1090,6 +1133,58 @@ function shiftUiMetaOnDelete(delIdx) {
     }
   });
   uiMeta.cutiBlocks = nextBlocks;
+}
+
+function getParentIndexOfRow(rowIdx) {
+  for (let i = rowIdx; i >= 0; i--) {
+    if (rows[i] && (rows[i].nomor || rows[i].tanggal)) return i;
+  }
+  return rowIdx;
+}
+
+function isGroupLinkMerged(parentIdx) {
+  return uiMeta.mergedLinkGroups.includes(parentIdx);
+}
+
+function setGroupLinkMerged(parentIdx, flag) {
+  uiMeta.mergedLinkGroups = uiMeta.mergedLinkGroups.filter(idx => idx !== parentIdx);
+  if (flag) uiMeta.mergedLinkGroups.push(parentIdx);
+}
+
+function isGroupKetMerged(parentIdx) {
+  return uiMeta.mergedKetGroups.includes(parentIdx);
+}
+
+function setGroupKetMerged(parentIdx, flag) {
+  uiMeta.mergedKetGroups = uiMeta.mergedKetGroups.filter(idx => idx !== parentIdx);
+  if (flag) uiMeta.mergedKetGroups.push(parentIdx);
+}
+
+function getGroupRowRange(parentIdx) {
+  let end = parentIdx;
+  for (let j = parentIdx + 1; j < rows.length; j++) {
+    if (!rows[j].nomor && !rows[j].tanggal) end = j;
+    else break;
+  }
+  return { start: parentIdx, end, span: (end - parentIdx) + 1 };
+}
+
+function canMergeColInGroup(parentIdx) {
+  const { start, end, span } = getGroupRowRange(parentIdx);
+  if (span <= 1) return false;
+  for (let i = start; i <= end; i++) {
+    if (findCutiBlockForRow(i) || isRowMerged5(i)) return false;
+  }
+  return true;
+}
+
+function getMergedGroupValue(parentIdx, field) {
+  const { start, end } = getGroupRowRange(parentIdx);
+  for (let i = start; i <= end; i++) {
+    const val = field === 'link' ? (rows[i]?.link || '').trim() : sanitizeText(rows[i]?.[field]);
+    if (val) return val;
+  }
+  return '';
 }
 
 function isRowGeneratedMain(index) {
@@ -1488,6 +1583,7 @@ function cekAdminBawahan() {
 
     if (d.bawahan && d.bawahan.length > 0) {
       panel.style.display = 'block'; 
+      listBawahanObj = d.bawahan;
       listBawahanSheets = d.bawahan.map(b => b.sheet); 
       const isPimpinan = (d.role === 'Super Admin' || d.role === 'Admin');
       titleEl.textContent = isPimpinan ? '🛡️ Panel Akses Pimpinan' : '👥 Panel Rekan Satu Unit Kerja';
@@ -1681,7 +1777,7 @@ function hapusBlokCuti(blockIdx) {
   });
 }
 
-function renderRowDetailCells(r, rowIdx, minVis, maxVis) {
+function renderRowDetailCells(r, rowIdx, minVis, maxVis, groupInfo = null) {
   const cutiBlock = findCutiBlockForRow(rowIdx);
   if (cutiBlock) {
     const visStart = Math.max(cutiBlock.startIdx, minVis);
@@ -1699,16 +1795,46 @@ function renderRowDetailCells(r, rowIdx, minVis, maxVis) {
   if (isRowMerged5(rowIdx)) {
     return `<td colspan="5" style="text-align:center; font-weight:600;">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g,'<br>')}</td>`;
   }
-  const cleanLink = (r.link || '').trim();
-  const linkCellHtml = cleanLink
-    ? `<a href="${escapeHtml(normalizeUrlHref(cleanLink))}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">Buka</a>`
-    : '';
+
+  const parentIdx = groupInfo ? groupInfo.parentIdx : getParentIndexOfRow(rowIdx);
+  const gSpan = groupInfo ? groupInfo.rowspan : 1;
+  const canMerge = gSpan > 1 && canMergeColInGroup(parentIdx);
+  const mergeLink = canMerge && isGroupLinkMerged(parentIdx);
+  const mergeKet = canMerge && isGroupKetMerged(parentIdx);
+
+  let linkTd = '';
+  if (mergeLink) {
+    if (rowIdx === parentIdx) {
+      const mergedLink = getMergedGroupValue(parentIdx, 'link');
+      const linkHtml = mergedLink
+        ? `<a href="${escapeHtml(normalizeUrlHref(mergedLink))}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">Buka</a>`
+        : '';
+      linkTd = `<td rowspan="${gSpan}">${linkHtml}</td>`;
+    }
+  } else {
+    const cleanLink = (r.link || '').trim();
+    const linkCellHtml = cleanLink
+      ? `<a href="${escapeHtml(normalizeUrlHref(cleanLink))}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">Buka</a>`
+      : '';
+    linkTd = `<td>${linkCellHtml}</td>`;
+  }
+
+  let ketTd = '';
+  if (mergeKet) {
+    if (rowIdx === parentIdx) {
+      const mergedKet = getMergedGroupValue(parentIdx, 'keterangan');
+      ketTd = `<td rowspan="${gSpan}">${escapeHtml(mergedKet)}</td>`;
+    }
+  } else {
+    ketTd = `<td>${escapeHtml(sanitizeText(r.keterangan))}</td>`;
+  }
+
   return `
     <td>${escapeHtml(sanitizeText(r.pukul))}</td>
     <td style="text-align:center;">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g,'<br>')}</td>
     <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
-    <td>${linkCellHtml}</td>
-    <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
+    ${linkTd}
+    ${ketTd}
   `;
 }
 
@@ -1819,7 +1945,7 @@ function renderRowsUI() {
           <div class="tgl-mobile">${escapeHtml(tglShort)}</div>
           ${durasiHtml}
         </td>
-        ${renderRowDetailCells(g.parent, g.index, minVis, maxVis)}
+        ${renderRowDetailCells(g.parent, g.index, minVis, maxVis, { parentIdx: g.index, rowspan })}
         <td class="col-aksi">${parentAksi}</td>
       </tr>`;
       
@@ -1832,7 +1958,7 @@ function renderRowsUI() {
          }
           
          html += `<tr id="row-idx-${c.index}" onclick="handleRowTap(event, ${c.index})">
-            ${renderRowDetailCells(c, c.index, minVis, maxVis)}
+            ${renderRowDetailCells(c, c.index, minVis, maxVis, { parentIdx: g.index, rowspan })}
             <td class="col-aksi">${childAksi}</td>
          </tr>`;
       });
@@ -1933,7 +2059,7 @@ function renderPilihSalinList() {
   listEl.innerHTML = filtered.map((c, idx) => `
     <button type="button" class="salin-pick-item" onclick="terapkanSalinPilihan(${c.rowIdx})">
       <div class="salin-pick-meta">
-        <span>No.${escapeHtml(c.nomor)} • ${escapeHtml(c.tanggal)}</span>
+        <span>${escapeHtml(c.tanggal)}</span>
         <span>${escapeHtml(c.pukul || '-')}</span>
       </div>
       <div class="salin-pick-uraian">${escapeHtml(c.uraian || '(Tanpa uraian)')}</div>
@@ -1958,6 +2084,110 @@ function terapkanSalinPilihan(rowIdx) {
   closeModal('modalPilihSalin');
   setMsg("Kegiatan terpilih berhasil disalin ke form.", "var(--success)");
 }
+
+async function bukaModalAmbilRekan() {
+  const sel = document.getElementById('rekanPickSelect');
+  document.getElementById('rekanSearchInput').value = '';
+  document.getElementById('rekanListContainer').innerHTML = '<div style="text-align:center; padding:24px; color:#888; font-size:13px;">Memuat daftar pegawai...</div>';
+  document.getElementById('modalAmbilRekan').classList.add('show');
+
+  try {
+    if (!listBawahanObj.length) {
+      const d = await callApi('getBawahan');
+      listBawahanObj = d.bawahan || [];
+    }
+    if (!listBawahanObj.length) {
+      sel.innerHTML = '<option value="">-- Tidak ada rekan tersedia --</option>';
+      document.getElementById('rekanListContainer').innerHTML = '<div style="text-align:center; padding:24px; color:#888; font-size:13px;">Belum ada daftar rekan satu unit kerja.</div>';
+      return;
+    }
+    sel.innerHTML = '<option value="">-- Pilih Pegawai --</option>' + listBawahanObj.map(b => `<option value="${escapeHtml(b.sheet)}">${escapeHtml(b.name)}</option>`).join('');
+    document.getElementById('rekanListContainer').innerHTML = '<div style="text-align:center; padding:24px; color:#888; font-size:13px;">Silakan pilih pegawai terlebih dahulu.</div>';
+  } catch (e) {
+    document.getElementById('rekanListContainer').innerHTML = `<div style="text-align:center; padding:24px; color:var(--danger); font-size:13px;">Gagal memuat daftar pegawai: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+async function muatKegiatanRekanUntukAmbil() {
+  const sheet = document.getElementById('rekanPickSelect').value;
+  const listEl = document.getElementById('rekanListContainer');
+  cachedRekanRows = [];
+  if (!sheet) {
+    listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#888; font-size:13px;">Silakan pilih pegawai terlebih dahulu.</div>';
+    return;
+  }
+  listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#ccc; font-size:13px;">Memuat kegiatan...</div>';
+  try {
+    const res = await fetch('/api', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'initial', loginId: cred.loginId, password: cred.password, aktorLogin: cred.sheetName, targetSheet: sheet })
+    });
+    const data = await res.json();
+    const rawRows = data.rows || [];
+    let lastTgl = '';
+    for (let i = 0; i < rawRows.length; i++) {
+      const r = rawRows[i];
+      if (r.tanggal) lastTgl = formatTanggalLengkap(sanitizeText(r.tanggal));
+      const u = sanitizeText(r.uraian);
+      const p = sanitizeText(r.pukul);
+      if (!u && !p) continue;
+      cachedRekanRows.push({
+        idx: i,
+        tanggal: lastTgl || '-',
+        pukul: p,
+        uraian: u,
+        jumlah: sanitizeText(r.jumlah),
+        link: (r.link || '').trim(),
+        keterangan: sanitizeText(r.keterangan)
+      });
+    }
+    renderAmbilRekanList();
+  } catch (e) {
+    listEl.innerHTML = `<div style="text-align:center; padding:24px; color:var(--danger); font-size:13px;">Gagal memuat: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function renderAmbilRekanList() {
+  const q = (document.getElementById('rekanSearchInput').value || '').trim().toLowerCase();
+  const listEl = document.getElementById('rekanListContainer');
+  const filtered = q
+    ? cachedRekanRows.filter(c => c.uraian.toLowerCase().includes(q) || c.tanggal.toLowerCase().includes(q) || c.pukul.toLowerCase().includes(q))
+    : cachedRekanRows;
+
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#888; font-size:13px;">Tidak ada kegiatan yang ditemukan.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map((c, idx) => `
+    <button type="button" class="salin-pick-item" onclick="terapkanDariRekan(${c.idx})">
+      <div class="salin-pick-meta">
+        <span>${escapeHtml(c.tanggal)}</span>
+        <span>${escapeHtml(c.pukul || '-')}</span>
+      </div>
+      <div class="salin-pick-uraian">${escapeHtml(c.uraian || '(Tanpa uraian)')}</div>
+    </button>
+  `).join('');
+}
+
+function terapkanDariRekan(srcIdx) {
+  const src = cachedRekanRows.find(c => c.idx === srcIdx);
+  if (!src) return;
+  if (src.pukul) {
+    const m = String(src.pukul).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+    if (m) {
+      document.getElementById('pukulAwal').value = `${m[1].padStart(2, '0')}:${m[2]}`;
+      document.getElementById('pukulAkhir').value = `${m[3].padStart(2, '0')}:${m[4]}`;
+    }
+  }
+  document.getElementById('uraian').value = src.uraian;
+  document.getElementById('jumlah').value = src.jumlah;
+  document.getElementById('link').value = src.link;
+  document.getElementById('keterangan').value = src.keterangan;
+  closeModal('modalAmbilRekan');
+  setMsg("Kegiatan rekan berhasil diambil ke form. Klik SIMPAN untuk menerapkan.", "var(--success)");
+}
+
 
 function openBulkFillModal() {
   if (targetSheetView) return showUiAlert("Anda hanya bisa mengisi LKH Anda sendiri.");
@@ -2102,7 +2332,7 @@ async function openCopyModal(rowIndex) {
     }
   }
 
-  document.getElementById('copySourceInfo').textContent = `Sumber: No. ${sourceNo || '-'} (${formatTanggalLengkap(sourceTgl) || '-'})`;
+  document.getElementById('copySourceInfo').textContent = `Sumber: ${formatTanggalLengkap(sourceTgl) || '-'}`;
   toggleAllCopyCols(true);
 
   document.getElementById('copyPukulAwal').value = '';
@@ -2129,7 +2359,7 @@ async function openCopyModal(rowIndex) {
     let optHtml = '';
     cachedMyRowsForCopy.forEach((mr, idx) => {
       if (mr.nomor || mr.tanggal) {
-        optHtml += `<option value="${idx}">Copy ke No. ${mr.nomor || '-'} (${formatTanggalLengkap(mr.tanggal) || 'Tanpa Tanggal'})</option>`;
+        optHtml += `<option value="${idx}">${formatTanggalLengkap(mr.tanggal) || 'Tanpa Tanggal'}</option>`;
       }
     });
     optHtml += `<option value="NEW">➕ Buat sebagai Nomor Baru di Baris Paling Bawah</option>`;
@@ -2245,6 +2475,8 @@ async function eksekusiCopyKeLkhSaya() {
               lockedIndexes: Array.isArray(myMeta.lockedIndexes) ? myMeta.lockedIndexes.map(idx => idx >= insertAt ? idx + 1 : idx) : [],
               deletedSlots: Array.isArray(myMeta.deletedSlots) ? myMeta.deletedSlots : [],
               mergedRows: Array.isArray(myMeta.mergedRows) ? myMeta.mergedRows.map(idx => idx >= insertAt ? idx + 1 : idx) : [],
+              mergedLinkGroups: Array.isArray(myMeta.mergedLinkGroups) ? myMeta.mergedLinkGroups.map(idx => idx >= insertAt ? idx + 1 : idx) : [],
+              mergedKetGroups: Array.isArray(myMeta.mergedKetGroups) ? myMeta.mergedKetGroups.map(idx => idx >= insertAt ? idx + 1 : idx) : [],
               cutiBlocks: Array.isArray(myMeta.cutiBlocks) ? myMeta.cutiBlocks.map(b => ({
                 ...b,
                 startIdx: b.startIdx >= insertAt ? b.startIdx + 1 : b.startIdx,
@@ -2450,6 +2682,8 @@ function generateBulan() {
     uiMeta.deletedSlots = [];
     uiMeta.mergedRows = [];
     uiMeta.cutiBlocks = [];
+    uiMeta.mergedLinkGroups = [];
+    uiMeta.mergedKetGroups = [];
     setMsg("Membersihkan data lama & menyimpan bulan baru ke Supabase...", "var(--warning)"); 
     persistUiMeta().then(() => callApi('syncRows', { rows: newRows, isGenerateReset: true }))
       .then(() => {
@@ -2522,6 +2756,8 @@ function openAdd() {
   document.getElementById('link').value = '';
   document.getElementById('keterangan').value = ''; 
   document.getElementById('chkMerge4').checked = false;
+  document.getElementById('chkMergeLinkDate').checked = false;
+  document.getElementById('chkMergeKetDate').checked = false;
   toggleMerge5Inputs('chkMerge4', 'waktuContainer', 'extraColsForm');
   document.getElementById('modalForm').classList.add('show'); 
 }
@@ -2560,7 +2796,10 @@ function openEdit(index) {
   document.getElementById('jumlah').value = sanitizeText(r.jumlah);
   document.getElementById('link').value = r.link || '';
   document.getElementById('keterangan').value = sanitizeText(r.keterangan);
+  const pIdxEdit = getParentIndexOfRow(index);
   document.getElementById('chkMerge4').checked = isRowMerged5(index);
+  document.getElementById('chkMergeLinkDate').checked = isGroupLinkMerged(pIdxEdit);
+  document.getElementById('chkMergeKetDate').checked = isGroupKetMerged(pIdxEdit);
   toggleMerge5Inputs('chkMerge4', 'waktuContainer', 'extraColsForm');
   document.getElementById('modalForm').classList.add('show'); 
 }
@@ -2583,6 +2822,8 @@ function addLanjutan(index) {
   document.getElementById('link').value = '';
   document.getElementById('keterangan').value = ''; 
   document.getElementById('chkMerge4').checked = false;
+  document.getElementById('chkMergeLinkDate').checked = false;
+  document.getElementById('chkMergeKetDate').checked = false;
   toggleMerge5Inputs('chkMerge4', 'waktuContainer', 'extraColsForm');
   document.getElementById('modalForm').classList.add('show'); 
 }
@@ -2640,6 +2881,13 @@ function saveRow() {
       if (isMerged) setRowMerged5(newIdx, true);
     }
   }
+
+  const mergeLinkChecked = !isMerged && document.getElementById('chkMergeLinkDate').checked;
+  const mergeKetChecked = !isMerged && document.getElementById('chkMergeKetDate').checked;
+  const savedIdx = index !== '' ? Number(index) : (insertAfterVal !== '' ? Number(insertAfterVal) + 1 : rows.length - 1);
+  const parentGroupIdx = getParentIndexOfRow(savedIdx);
+  setGroupLinkMerged(parentGroupIdx, mergeLinkChecked);
+  setGroupKetMerged(parentGroupIdx, mergeKetChecked);
 
   persistUiMeta().then(() => callApi('syncRows', { rows })).then(loadData);
 }
@@ -2748,6 +2996,10 @@ function eksekusiExportExcel() {
         if (span > 1) {
           merges.push({ s: { r: excelRowIdx, c: 0 }, e: { r: excelRowIdx + span - 1, c: 0 } });
           merges.push({ s: { r: excelRowIdx, c: 1 }, e: { r: excelRowIdx + span - 1, c: 1 } });
+          if (canMergeColInGroup(i)) {
+            if (isGroupLinkMerged(i)) merges.push({ s: { r: excelRowIdx, c: 5 }, e: { r: excelRowIdx + span - 1, c: 5 } });
+            if (isGroupKetMerged(i)) merges.push({ s: { r: excelRowIdx, c: 6 }, e: { r: excelRowIdx + span - 1, c: 6 } });
+          }
         }
       }
 
@@ -2789,7 +3041,12 @@ function eksekusiExportExcel() {
         ]);
         merges.push({ s: { r: excelRowIdx, c: 2 }, e: { r: excelRowIdx, c: 6 } });
       } else {
-        const cleanLink = (r.link || '').trim();
+        const pIdxEx = getParentIndexOfRow(i);
+        const canMEx = canMergeColInGroup(pIdxEx);
+        const mLinkEx = canMEx && isGroupLinkMerged(pIdxEx);
+        const mKetEx = canMEx && isGroupKetMerged(pIdxEx);
+        const cleanLink = mLinkEx ? (i === pIdxEx ? getMergedGroupValue(pIdxEx, 'link') : '') : (r.link || '').trim();
+        const cleanKet = mKetEx ? (i === pIdxEx ? getMergedGroupValue(pIdxEx, 'keterangan') : '') : sanitizeText(r.keterangan);
         if (cleanLink) linkCellMap[`${excelRowIdx}_5`] = normalizeUrlHref(cleanLink);
         wsData.push([
           sanitizeText(r.nomor),
@@ -2798,7 +3055,7 @@ function eksekusiExportExcel() {
           sanitizeText(r.uraian),
           sanitizeText(r.jumlah),
           cleanLink,
-          sanitizeText(r.keterangan)
+          cleanKet
         ]);
       }
     }
@@ -2991,14 +3248,40 @@ function buildLkhPreviewHtml() {
       } else if (isRowMerged5(i)) {
         rowsHtml += `<td colspan="5">${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td></tr>`;
       } else {
-        const linkVal = (r.link || '').trim();
-        const linkHtml = linkVal ? `<a href="${escapeHtml(normalizeUrlHref(linkVal))}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
+        const pIdxPr = getParentIndexOfRow(i);
+        const { span: gSpanPr } = getGroupRowRange(pIdxPr);
+        const canMPr = gSpanPr > 1 && canMergeColInGroup(pIdxPr);
+        const mLinkPr = canMPr && isGroupLinkMerged(pIdxPr);
+        const mKetPr = canMPr && isGroupKetMerged(pIdxPr);
+
+        let linkTdPr = '';
+        if (mLinkPr) {
+          if (i === pIdxPr) {
+            const lv = getMergedGroupValue(pIdxPr, 'link');
+            const lh = lv ? `<a href="${escapeHtml(normalizeUrlHref(lv))}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(lv)}</a>` : '';
+            linkTdPr = `<td rowspan="${gSpanPr}">${lh}</td>`;
+          }
+        } else {
+          const linkVal = (r.link || '').trim();
+          const linkHtml = linkVal ? `<a href="${escapeHtml(normalizeUrlHref(linkVal))}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; text-decoration:underline; word-break:break-all;">${escapeHtml(linkVal)}</a>` : '';
+          linkTdPr = `<td>${linkHtml}</td>`;
+        }
+
+        let ketTdPr = '';
+        if (mKetPr) {
+          if (i === pIdxPr) {
+            ketTdPr = `<td rowspan="${gSpanPr}">${escapeHtml(getMergedGroupValue(pIdxPr, 'keterangan'))}</td>`;
+          }
+        } else {
+          ketTdPr = `<td>${escapeHtml(sanitizeText(r.keterangan))}</td>`;
+        }
+
         rowsHtml += `
           <td>${escapeHtml(sanitizeText(r.pukul))}</td>
           <td>${escapeHtml(sanitizeText(r.uraian)).replace(/\n/g, '<br>')}</td>
           <td>${escapeHtml(sanitizeText(r.jumlah))}</td>
-          <td>${linkHtml}</td>
-          <td>${escapeHtml(sanitizeText(r.keterangan))}</td>
+          ${linkTdPr}
+          ${ketTdPr}
         </tr>`;
       }
     }
@@ -3155,11 +3438,25 @@ function buildJsPdfDocument() {
         styles: { halign: 'center', valign: 'middle' }
       });
     } else {
+      const pIdxPdf = getParentIndexOfRow(i);
+      const { span: gSpanPdf } = getGroupRowRange(pIdxPdf);
+      const canMPdf = gSpanPdf > 1 && canMergeColInGroup(pIdxPdf);
+      const mLinkPdf = canMPdf && isGroupLinkMerged(pIdxPdf);
+      const mKetPdf = canMPdf && isGroupKetMerged(pIdxPdf);
+
       rowData.push(sanitizeText(r.pukul));
       rowData.push(sanitizeText(r.uraian));
       rowData.push(sanitizeText(r.jumlah));
-      rowData.push((r.link || '').trim());
-      rowData.push(sanitizeText(r.keterangan));
+      if (mLinkPdf) {
+        if (i === pIdxPdf) rowData.push({ content: getMergedGroupValue(pIdxPdf, 'link'), rowSpan: gSpanPdf });
+      } else {
+        rowData.push((r.link || '').trim());
+      }
+      if (mKetPdf) {
+        if (i === pIdxPdf) rowData.push({ content: getMergedGroupValue(pIdxPdf, 'keterangan'), rowSpan: gSpanPdf });
+      } else {
+        rowData.push(sanitizeText(r.keterangan));
+      }
     }
     tableBody.push(rowData);
   }
