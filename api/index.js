@@ -210,12 +210,12 @@ export default async function handler(req, res) {
           let targetUnit = "";
           if (myJabatan.includes('keuangan') || myJabatan.includes('umum') || myJabatan.includes('logistik')) {
               targetUnit = "subbagian keuangan, umum dan logistik";
-          } else if (myJabatan.includes('teknis') || myJabatan.includes('parmas')) {
-              targetUnit = "subbagian teknis dan parmas";
+          } else if (myJabatan.includes('teknis') || myJabatan.includes('hukum')) {
+              targetUnit = "subbagian teknis dan hukum";
           } else if (myJabatan.includes('rendatin')) {
               targetUnit = "subbagian rendatin";
-          } else if (myJabatan.includes('hukum') || myJabatan.includes('sdm')) {
-              targetUnit = "subbagian hukum dan sdm";
+          } else if (myJabatan.includes('parmas) || myJabatan.includes('sdm')) {
+              targetUnit = "subbagian parmas dan sdm";
           }
 
           if ((targetUnit && uUnitNorm.includes(targetUnit)) || (myUnitNorm && uUnitNorm === myUnitNorm)) {
