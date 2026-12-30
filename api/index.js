@@ -214,8 +214,8 @@ export default async function handler(req, res) {
               targetUnit = "subbagian teknis dan hukum";
           } else if (myJabatan.includes('rendatin')) {
               targetUnit = "subbagian rendatin";
-          } else if (myJabatan.includes('parmas') || myJabatan.includes('sdm')) {
-              targetUnit = "subbagian parmas dan sdm";
+          } else if (myJabatan.includes('parhubmas') || myJabatan.includes('sdm')) {
+              targetUnit = "subbagian parhubmas dan sdm";
           }
 
           if ((targetUnit && uUnitNorm.includes(targetUnit)) || (myUnitNorm && uUnitNorm === myUnitNorm)) {
