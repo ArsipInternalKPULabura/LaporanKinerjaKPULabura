@@ -490,22 +490,21 @@
   </div>
 </div>
 
-<!-- MODAL CUTI (MERGE MULTI-HARI + UKURAN TEKS & WARNA KOLOM) -->
+<!-- MODAL CUTI (PILIH HARI BEBAS / BISA LOMPAT-LOMPAT + UKURAN TEKS & WARNA) -->
 <div class="modal" id="modalCuti" style="z-index: 106;">
-  <div class="dialog" style="max-width: 480px;">
+  <div class="dialog" style="max-width: 520px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h2 style="margin:0; font-size:19px;">🏖️ Atur Cuti (Merge Multi-Hari)</h2>
+      <h2 style="margin:0; font-size:19px;">🏖️ Atur Cuti (Pilih Hari)</h2>
       <button class="danger" style="padding:6px 12px;" onclick="closeModal('modalCuti')">✖</button>
     </div>
 
     <div class="grid">
       <div class="field full">
-        <label>Mulai dari Tanggal:</label>
-        <select id="cutiStartSelect" onchange="updateCutiPreviewText()"></select>
-      </div>
-      <div class="field">
-        <label>Jumlah Hari:</label>
-        <input type="number" id="cutiDaysCount" min="1" value="1" oninput="updateCutiPreviewText()">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+          <label style="margin:0; color:#fff;">Pilih Hari / Tanggal Cuti (<span id="cutiSelectedCount">0</span> dipilih):</label>
+          <button type="button" class="preset-btn" onclick="resetCutiCheckboxes()">Reset Pilihan</button>
+        </div>
+        <div id="cutiDaysList" class="bulk-days-box"></div>
       </div>
       <div class="field">
         <label>Teks di Dalam Kolom:</label>
@@ -521,15 +520,13 @@
           <option value="28">28 pt (Ekstra Besar)</option>
         </select>
       </div>
-      <div class="field">
+      <div class="field full">
         <label>Warna Kolom & Teks:</label>
         <div style="display:flex; gap:8px; align-items:center;">
           <input type="color" id="cutiBgColor" value="#ffe4e6" title="Warna Latar Kolom" style="height:42px; padding:3px; cursor:pointer;">
           <input type="color" id="cutiTextColor" value="#000000" title="Warna Teks" style="height:42px; padding:3px; cursor:pointer;">
         </div>
-      </div>
-      <div class="field full">
-        <div class="preset-row" style="margin-top:0;">
+        <div class="preset-row">
           <button type="button" class="preset-btn" onclick="setCutiColorPreset('#ffffff','#000000')">⬜ Putih</button>
           <button type="button" class="preset-btn" onclick="setCutiColorPreset('#fef08a','#000000')">🟨 Kuning</button>
           <button type="button" class="preset-btn" onclick="setCutiColorPreset('#fecdd3','#9f1239')">🟥 Merah Muda</button>
@@ -538,7 +535,7 @@
         </div>
       </div>
       <div class="field full">
-        <div id="cutiRangePreview" style="font-size:12px; color:var(--success); background:#161616; padding:9px 12px; border-radius:8px; border:1px solid #333;"></div>
+        <div id="cutiRangePreview" style="font-size:12px; color:var(--success); background:#161616; padding:9px 12px; border-radius:8px; border:1px solid #333;">Belum ada hari yang dipilih.</div>
       </div>
     </div>
 
@@ -1662,14 +1659,18 @@ function openCutiModal() {
   const groups = buildRowGroups();
   if (!groups.length) return showUiAlert("Belum ada daftar tanggal. Silakan klik Generate Bulan terlebih dahulu.");
 
-  const sel = document.getElementById('cutiStartSelect');
-  sel.innerHTML = groups.map((g, gIdx) => {
-    const tgl = formatTanggalLengkap(sanitizeText(g.parent.tanggal)) || `Baris #${g.parent.nomor || gIdx + 1}`;
-    return `<option value="${gIdx}">No. ${escapeHtml(g.parent.nomor || '-')} — ${escapeHtml(tgl)}</option>`;
+  const listEl = document.getElementById('cutiDaysList');
+  listEl.innerHTML = groups.map((g, gIdx) => {
+    const tgl = formatTanggalLengkap(sanitizeText(g.parent.tanggal)) || `Baris #${gIdx + 1}`;
+    const alreadyCuti = Boolean(findCutiBlockForRow(g.index));
+    return `
+      <label class="bulk-day-item ${alreadyCuti ? 'filled' : ''}">
+        <input type="checkbox" class="chk-cuti-day" value="${gIdx}" onchange="updateCutiPreviewText()">
+        <span>${escapeHtml(tgl)} ${alreadyCuti ? '🏖️' : ''}</span>
+      </label>
+    `;
   }).join('');
 
-  document.getElementById('cutiDaysCount').value = '1';
-  document.getElementById('cutiDaysCount').max = String(groups.length);
   document.getElementById('cutiText').value = 'CUTI';
   document.getElementById('cutiFontSize').value = '18';
   document.getElementById('cutiBgColor').value = '#ffe4e6';
@@ -1679,20 +1680,42 @@ function openCutiModal() {
   document.getElementById('modalCuti').classList.add('show');
 }
 
+function resetCutiCheckboxes() {
+  document.querySelectorAll('.chk-cuti-day').forEach(c => { c.checked = false; });
+  updateCutiPreviewText();
+}
+
 function updateCutiPreviewText() {
   const groups = buildRowGroups();
-  const startG = parseInt(document.getElementById('cutiStartSelect').value || '0', 10);
-  let days = parseInt(document.getElementById('cutiDaysCount').value || '1', 10);
-  if (isNaN(days) || days < 1) days = 1;
-  const endG = Math.min(groups.length - 1, startG + days - 1);
-  const actualDays = (endG - startG) + 1;
+  const checked = Array.from(document.querySelectorAll('.chk-cuti-day:checked'))
+    .map(el => parseInt(el.value, 10))
+    .sort((a, b) => a - b);
 
-  const tglStart = formatTanggalLengkap(sanitizeText(groups[startG]?.parent?.tanggal)) || '-';
-  const tglEnd = formatTanggalLengkap(sanitizeText(groups[endG]?.parent?.tanggal)) || '-';
+  const countEl = document.getElementById('cutiSelectedCount');
+  if (countEl) countEl.textContent = checked.length;
+
   const prev = document.getElementById('cutiRangePreview');
-  prev.innerHTML = actualDays === 1
-    ? `Akan merge <b>1 hari</b>: ${escapeHtml(tglStart)}`
-    : `Akan merge <b>${actualDays} hari</b>: ${escapeHtml(tglStart)} s/d ${escapeHtml(tglEnd)}`;
+  if (!checked.length) {
+    prev.innerHTML = 'Belum ada hari yang dipilih. Centang satu atau beberapa hari di atas (bisa lompat-lompat).';
+    return;
+  }
+
+  // Kelompokkan hari yang berurutan menjadi blok merge
+  const runs = [];
+  checked.forEach(gIdx => {
+    const last = runs[runs.length - 1];
+    if (last && gIdx === last.end + 1) last.end = gIdx;
+    else runs.push({ start: gIdx, end: gIdx });
+  });
+
+  const parts = runs.map(run => {
+    const t1 = formatTanggalLengkap(sanitizeText(groups[run.start]?.parent?.tanggal)) || '-';
+    if (run.start === run.end) return escapeHtml(t1);
+    const t2 = formatTanggalLengkap(sanitizeText(groups[run.end]?.parent?.tanggal)) || '-';
+    return `${escapeHtml(t1)} s/d ${escapeHtml(t2)}`;
+  });
+
+  prev.innerHTML = `Terpilih <b>${checked.length} hari</b> (${runs.length} blok):<br>${parts.join('<br>')}`;
 }
 
 function renderActiveCutiList() {
@@ -1725,41 +1748,53 @@ function renderActiveCutiList() {
 
 function eksekusiSimpanCuti() {
   const groups = buildRowGroups();
-  const startG = parseInt(document.getElementById('cutiStartSelect').value || '0', 10);
-  let days = parseInt(document.getElementById('cutiDaysCount').value || '1', 10);
-  if (isNaN(days) || days < 1) return showUiAlert("Jumlah hari minimal 1.");
-  const endG = Math.min(groups.length - 1, startG + days - 1);
+  const checked = Array.from(document.querySelectorAll('.chk-cuti-day:checked'))
+    .map(el => parseInt(el.value, 10))
+    .sort((a, b) => a - b);
+
+  if (!checked.length) return showUiAlert("Pilih minimal satu tanggal cuti terlebih dahulu!");
 
   const cutiText = sanitizeText(document.getElementById('cutiText').value) || 'CUTI';
   const fontSize = parseInt(document.getElementById('cutiFontSize').value || '18', 10);
   const bgColor = document.getElementById('cutiBgColor').value || '#ffffff';
   const textColor = document.getElementById('cutiTextColor').value || '#000000';
 
-  const startIdx = groups[startG].index;
-  const endGroup = groups[endG];
-  const endIdx = endGroup.children.length > 0
-    ? endGroup.children[endGroup.children.length - 1].index
-    : endGroup.index;
+  // Pecah pilihan menjadi blok-blok berurutan agar hari yang dilompati tidak ikut ter-merge
+  const runs = [];
+  checked.forEach(gIdx => {
+    const last = runs[runs.length - 1];
+    if (last && gIdx === last.end + 1) last.end = gIdx;
+    else runs.push({ start: gIdx, end: gIdx });
+  });
 
-  uiMeta.cutiBlocks = uiMeta.cutiBlocks.filter(b => (endIdx < b.startIdx || startIdx > b.endIdx));
-  uiMeta.cutiBlocks.push({ startIdx, endIdx, text: cutiText, fontSize, bgColor, textColor });
+  runs.forEach(run => {
+    const startIdx = groups[run.start].index;
+    const endGroup = groups[run.end];
+    const endIdx = endGroup.children.length > 0
+      ? endGroup.children[endGroup.children.length - 1].index
+      : endGroup.index;
+
+    uiMeta.cutiBlocks = uiMeta.cutiBlocks.filter(b => (endIdx < b.startIdx || startIdx > b.endIdx));
+    uiMeta.cutiBlocks.push({ startIdx, endIdx, text: cutiText, fontSize, bgColor, textColor });
+
+    for (let i = startIdx; i <= endIdx; i++) {
+      if (!rows[i]) continue;
+      rows[i].pukul = '';
+      rows[i].uraian = (i === startIdx) ? cutiText : '';
+      rows[i].jumlah = '';
+      rows[i].link = '';
+      rows[i].keterangan = '';
+      setRowMerged5(i, false);
+    }
+  });
+
   uiMeta.cutiBlocks.sort((a, b) => a.startIdx - b.startIdx);
-
-  for (let i = startIdx; i <= endIdx; i++) {
-    if (!rows[i]) continue;
-    rows[i].pukul = '';
-    rows[i].uraian = (i === startIdx) ? cutiText : '';
-    rows[i].jumlah = '';
-    rows[i].link = '';
-    rows[i].keterangan = '';
-    setRowMerged5(i, false);
-  }
 
   closeModal('modalCuti');
   setMsg("Menyimpan blok Cuti...", "var(--warning)");
   persistUiMeta().then(() => callApi('syncRows', { rows })).then(() => {
     loadData();
-    showUiAlert("", `✅ ${cutiText} Berhasil Diterapkan`);
+    showUiAlert("", `✅ ${cutiText} (${checked.length} Hari) Berhasil Diterapkan`);
   }).catch(e => showUiAlert("Gagal menyimpan cuti: " + e, "Error"));
 }
 
